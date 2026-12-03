@@ -13,6 +13,10 @@
 
 *Built to feel as crisp and alive as a modern motorsport game — powered by honest SI-unit physics, real quadratic-programming racing lines, closed-loop trajectory learning, and zero heuristic shortcuts.*
 
+<br/>
+
+<img src="docs/screenshots/01-paddock-hub.png" alt="Kf.CircuitDesigner Paddock Hub — Circuit Calendar and Bespoke Garage" width="100%" />
+
 </div>
 
 ---
@@ -36,12 +40,22 @@ Most 2D track builders either fake racing lines with heuristic corner percentage
 ## ✨ Key Features
 
 ### 🛠️ 1. Design Mode — Circuit Authoring Studio
+
+<p align="center">
+  <img src="docs/screenshots/03-design-mode.png" alt="Design Mode — Spline Authoring, Live Racing Line, Kerbs, Pit Lane & Scenery" width="100%" />
+</p>
+
 - **Direct-Manipulation Closed Splines**: Drag control nodes, sculpt cubic Bézier handles (`V` / `D` / `B`), adjust per-node road width & physical crossfall banking, and inspect live curvature combs (`C`) and pinch/self-intersection diagnostics.
 - **FIA-Style Furnishings**: Short auto-generated apex/exit kerbs and outer gravel traps (plus manual kerb/gravel/runoff painting with lock protection), driveable 10+ box pit lane with speed-limiter gates, 3 explicit timing sectors (`S1`/`S2`/`S3`), auto-numbered corners (`T1..Tn`), CW/CCW direction flip, and speed traps.
 - **Parkland Terrain & Scenery**: Nocturnal mowed-turf grounds, paddock apron, grandstands, tyre walls, marshal posts, and wooded groves — backed by an extensible `assets/packs/` catalog with procedural PixiJS fallbacks.
 - **Live Optimal Racing-Line Preview**: Toggle the live mathematically solved racing line (`R`) right while editing spline nodes.
 
 ### ⏱️ 2. Hotlap Lab — 120 Hz Testing, Telemetry & Closed-Loop Learning
+
+<p align="center">
+  <img src="docs/screenshots/04-hotlap-lab.png" alt="Hotlap Lab — 120 Hz Physics, Braking & Apex Markers, Live Telemetry & Broadcast Timing Tower" width="100%" />
+</p>
+
 - **Session Programs**: Switch live between **Recon** (`Safe 86%`), **Long Run** (`Balanced 94%` with stint tyre warmup & wear), and **Quali Push** (`Push 98.5%`) over 2–10 lap stints.
 - **Closed-Loop Trajectory Learning & Surface Conditions**:
   - Switch track surface between **Dry**, **Damp**, and **Wet** (honestly scaling asphalt & painted kerb grip).
@@ -51,6 +65,11 @@ Most 2D track builders either fake racing lines with heuristic corner percentage
 - **Persistent SQLite Telemetry & Exports**: Every stint logs laps, `S1`/`S2`/`S3` splits (Purple/Green/Yellow), braking zones (entry/apex/exit speeds, peak `g`, braking distance, trail-brake duration), live SVG traces, ghost delta, and one-click **JSON / CSV** exports.
 
 ### 🏎️ 3. Race Mode — Dedicated Multi-Car Racing
+
+<p align="center">
+  <img src="docs/screenshots/05-race-mode.png" alt="Race Mode — 6-Car Wheel-to-Wheel FIA Grid, Broadcast Timing Tower & Passing Arc Learning" width="100%" />
+</p>
+
 - **2–8 Car FIA Grids**: Rolling or staggered 2×2 standing starts across single-class (`F1`, `GT3`, `TCR`, `Kart`) or `Mixed` grids.
 - **Opponent-Aware Tactical AI**: Evaluates `Follow`, `PassLeft`, `PassRight`, `SideBySide`, `Defend`, `Abort`, and `Rejoin` corridors using exact vehicle widths, brake-light safety, and **empirically validated passing arcs** learned from clean overtakes.
 - **OBB Wheel-to-Wheel Contact**: Separating-Axis-Theorem rigid-body contact resolution so cars never ghost through each other.
@@ -58,7 +77,11 @@ Most 2D track builders either fake racing lines with heuristic corner percentage
 
 ---
 
-## 🚘 Vehicle Classes & Starter Circuits
+## 🚘 Vehicle Classes, Live Liveries & Telemetry Records
+
+<p align="center">
+  <img src="docs/screenshots/02-garage-telemetry.png" alt="Garage Vehicle Classes with Live Recolourable Liveries and SQLite Lap Telemetry Records" width="100%" />
+</p>
 
 | Vehicle Class | Category | Power | Mass | Peak Dry $\mu$ | Aero Downforce |
 |---|---|---:|---:|---:|---|
