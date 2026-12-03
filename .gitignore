@@ -424,3 +424,12 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Kf.CircuitDesigner project-specific ignores
+*.db-shm
+*.db-wal
+renderer/dist/
+.audit/
+.tmp/
+tmp/
+assets/external/

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Kf.CircuitDesigner.UnitTests</RootNamespace>
+    <AssemblyName>Kf.CircuitDesigner.UnitTests</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="coverlet.collector" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\core\Kf.CircuitDesigner.Core.Shared\Kf.CircuitDesigner.Core.Shared.csproj" />
+    <ProjectReference Include="..\..\src\core\Kf.CircuitDesigner.Core.Domain\Kf.CircuitDesigner.Core.Domain.csproj" />
+    <ProjectReference Include="..\..\src\core\Kf.CircuitDesigner.Core.Application\Kf.CircuitDesigner.Core.Application.csproj" />
+    <ProjectReference Include="..\..\src\services\Kf.CircuitDesigner.Services.Geometry\Kf.CircuitDesigner.Services.Geometry.csproj" />
+    <ProjectReference Include="..\..\src\services\Kf.CircuitDesigner.Services.Simulation\Kf.CircuitDesigner.Services.Simulation.csproj" />
+    <ProjectReference Include="..\..\src\services\Kf.CircuitDesigner.Services.Analysis\Kf.CircuitDesigner.Services.Analysis.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Kf.CircuitDesigner.Core.Application</RootNamespace>
+    <AssemblyName>Kf.CircuitDesigner.Core.Application</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MediatR" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Kf.CircuitDesigner.Core.Shared\Kf.CircuitDesigner.Core.Shared.csproj" />
+    <ProjectReference Include="..\Kf.CircuitDesigner.Core.Domain\Kf.CircuitDesigner.Core.Domain.csproj" />
+  </ItemGroup>
+</Project>

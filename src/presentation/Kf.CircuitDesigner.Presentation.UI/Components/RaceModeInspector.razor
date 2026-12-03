@@ -1,0 +1,225 @@
+<aside class="cd-inspector cd-race-inspector">
+    <div class="cd-inspector-head">
+        <span class="cd-kicker">RACE MODE · MULTI-CAR 120 HZ</span>
+        <h3>@(Snapshot is { Cars.Count: > 0 } ? $"Lap {LeaderLap} / {TargetLaps}" : "Race Grid Setup")</h3>
+    </div>
+
+    <div class="cd-inspector-body">
+        <div class="cd-field">
+            <label>Race Class Grid</label>
+            <div class="cd-seg-row">
+                @foreach (var p in Presets)
+                {
+                    <button type="button"
+                            class="cd-seg-btn @(PresetId == p.Id ? "active" : "")"
+                            @onclick="@(() => OnPresetChanged.InvokeAsync(p.Id))">
+                        @p.Label
+                    </button>
+                }
+            </div>
+        </div>
+
+        <div class="cd-field-row">
+            <div class="cd-field" style="flex:1;">
+                <label>Cars (@CarCount)</label>
+                <div class="cd-seg-row">
+                    @foreach (var cnt in new[] { 2, 4, 6, 8 })
+                    {
+                        <button type="button"
+                                class="cd-seg-btn @(CarCount == cnt ? "active" : "")"
+                                @onclick="@(() => OnCarCountChanged.InvokeAsync(cnt))">
+                            @cnt
+                        </button>
+                    }
+                </div>
+            </div>
+            <div class="cd-field" style="flex:1;">
+                <label>Laps</label>
+                <div class="cd-seg-row">
+                    @foreach (var laps in new[] { 3, 5, 10 })
+                    {
+                        <button type="button"
+                                class="cd-seg-btn @(TargetLaps == laps ? "active" : "")"
+                                @onclick="@(() => OnTargetLapsChanged.InvokeAsync(laps))">
+                            @laps
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="cd-field">
+            <label>Track Surface &amp; Passing Arc Learning</label>
+            <div class="cd-seg-row">
+                <button type="button" class="cd-seg-btn @(SurfaceCondition == TrackSurfaceCondition.Dry ? "active" : "")" @onclick="@(() => OnSurfaceConditionChanged.InvokeAsync(TrackSurfaceCondition.Dry))">Dry</button>
+                <button type="button" class="cd-seg-btn @(SurfaceCondition == TrackSurfaceCondition.Damp ? "active" : "")" @onclick="@(() => OnSurfaceConditionChanged.InvokeAsync(TrackSurfaceCondition.Damp))">Damp</button>
+                <button type="button" class="cd-seg-btn @(SurfaceCondition == TrackSurfaceCondition.Wet ? "active" : "")" @onclick="@(() => OnSurfaceConditionChanged.InvokeAsync(TrackSurfaceCondition.Wet))">Wet</button>
+                <button type="button" class="cd-seg-btn @(AutoLearn ? "active" : "")" @onclick="@(() => OnAutoLearnChanged.InvokeAsync(!AutoLearn))">@(AutoLearn ? "Learn ON" : "Learn OFF")</button>
+            </div>
+        </div>
+
+        <div class="cd-sim-controls">
+            @if (Snapshot is { IsRaceMode: true, Cars.Count: > 0 })
+            {
+                <button type="button" class="cd-cta-red" style="flex:1;" @onclick="OnTogglePlayPause">
+                    @(Snapshot.IsRunning ? "PAUSE" : "RESUME")
+                </button>
+                <button type="button" class="cd-btn-outline" @onclick="OnStartRace">RESTART</button>
+            }
+            else
+            {
+                <button type="button" class="cd-cta-red" style="flex:1;" @onclick="OnStartRace">
+                    LIGHTS OUT · START RACE
+                </button>
+            }
+        </div>
+
+        <div class="cd-sim-toolbar">
+            <div class="cd-seg-row" style="flex:1;">
+                @foreach (var rate in new[] { 0.5, 1.0, 2.0, 4.0 })
+                {
+                    <button type="button"
+                            class="cd-seg-btn @(Math.Abs(PlaybackRate - rate) < 0.05 ? "active" : "")"
+                            @onclick="@(() => OnPlaybackRateChanged.InvokeAsync(rate))">
+                        @($"{rate:0.#}×")
+                    </button>
+                }
+            </div>
+            <button type="button"
+                    class="cd-seg-btn @(RollingStart ? "active" : "")"
+                    title="Toggle Rolling vs. Standing FIA Grid Start"
+                    @onclick="@(() => OnRollingStartChanged.InvokeAsync(!RollingStart))">
+                @(RollingStart ? "Roll" : "Grid")
+            </button>
+            <button type="button"
+                    class="cd-seg-btn @(FollowCamera ? "active" : "")"
+                    title="Follow selected car camera"
+                    @onclick="@(() => OnFollowCameraChanged.InvokeAsync(!FollowCamera))">
+                Cam
+            </button>
+        </div>
+
+        @if (Snapshot is { IsRaceMode: true, Cars.Count: > 0 })
+        {
+            <div class="cd-tower-head">
+                <span>POS</span>
+                <span>DRIVER</span>
+                <span style="text-align:right;">GAP</span>
+                <span style="text-align:right;">STATE</span>
+            </div>
+            <div class="cd-timing-tower">
+                @foreach (var car in Snapshot.Cars)
+                {
+                    var isFollowed = string.Equals(car.CarId, Snapshot.FollowedCarId, StringComparison.OrdinalIgnoreCase);
+                    <button type="button"
+                            class="cd-tower-row @(isFollowed ? "followed" : "") @(car.Finished ? "finished" : "")"
+                            @onclick="@(() => OnSelectFollowCar.InvokeAsync(car.CarId))">
+                        <span class="cd-pos">@car.Position</span>
+                        <span class="cd-driver-cell">
+                            <i class="cd-livery-bar" style="background:@car.PrimaryHex"></i>
+                            <strong>@car.Code</strong>
+                            <small>@($"{UnitConversions.MpsToKmh(car.SpeedMps):0}")</small>
+                        </span>
+                        <span class="cd-gap-cell">
+                            @(car.Position == 1 ? "LEAD" : $"+{car.GapToLeaderSeconds:0.00}s")
+                        </span>
+                        <span class="cd-tact-pill @TacticalCss(car.TacticalState)">
+                            @TacticalShort(car.TacticalState, car.Finished)
+                        </span>
+                    </button>
+                }
+            </div>
+
+            @if (Snapshot.LearningFeedback is { } rfb)
+            {
+                <div class="cd-learn-card" style="margin-top:8px;">
+                    <div class="cd-learn-head">
+                        <span class="cd-learn-badge">@rfb.SurfaceCondition.ToString().ToUpperInvariant() · RACE LEARN</span>
+                        <span class="cd-learn-stats">@rfb.ValidatedPassingArcCount PASS ARCS · @rfb.CleanLapsAnalyzed LAPS</span>
+                    </div>
+                    <div class="cd-learn-status">@rfb.LastStatusMessage</div>
+                </div>
+            }
+
+            @if (Snapshot.Events.Count > 0)
+            {
+                <div class="cd-field" style="margin-top: 8px;">
+                    <label>Race Control &amp; Passing Feed</label>
+                    <div class="cd-event-feed">
+                        @foreach (var ev in Snapshot.Events.Take(6))
+                        {
+                            <div class="cd-event-item @ev.Severity">
+                                <span class="cd-ev-code">@ev.CarCode</span>
+                                <span>@ev.Message</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="cd-milestone-note">
+                Click <strong>Lights Out</strong> to launch @CarCount physics-driven cars on a staggered FIA grid with opponent-aware tactical passing AI and OBB wheel-to-wheel contact.
+            </div>
+        }
+    </div>
+</aside>
+
+@code {
+    [Parameter] public string PresetId { get; set; } = "formula";
+    [Parameter] public int CarCount { get; set; } = 6;
+    [Parameter] public int TargetLaps { get; set; } = 5;
+    [Parameter] public bool RollingStart { get; set; } = true;
+    [Parameter] public TrackSurfaceCondition SurfaceCondition { get; set; } = TrackSurfaceCondition.Dry;
+    [Parameter] public bool AutoLearn { get; set; } = true;
+    [Parameter] public double PlaybackRate { get; set; } = 1.0;
+    [Parameter] public bool FollowCamera { get; set; }
+    [Parameter] public SimulationSessionSnapshot? Snapshot { get; set; }
+
+    [Parameter] public EventCallback<string> OnPresetChanged { get; set; }
+    [Parameter] public EventCallback<int> OnCarCountChanged { get; set; }
+    [Parameter] public EventCallback<int> OnTargetLapsChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnRollingStartChanged { get; set; }
+    [Parameter] public EventCallback<TrackSurfaceCondition> OnSurfaceConditionChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnAutoLearnChanged { get; set; }
+    [Parameter] public EventCallback OnStartRace { get; set; }
+    [Parameter] public EventCallback OnTogglePlayPause { get; set; }
+    [Parameter] public EventCallback<double> OnPlaybackRateChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnFollowCameraChanged { get; set; }
+    [Parameter] public EventCallback<string> OnSelectFollowCar { get; set; }
+
+    private static readonly (string Id, string Label)[] Presets =
+    [
+        ("formula", "F1"),
+        ("gt3", "GT3"),
+        ("touring", "TCR"),
+        ("kart", "Kart"),
+        ("mixed", "Mix")
+    ];
+
+    private int LeaderLap => Snapshot is { Cars.Count: > 0 }
+        ? Math.Min(TargetLaps, Snapshot.Cars[0].CompletedLaps + 1)
+        : 1;
+
+    private static string TacticalShort(TacticalState state, bool finished) =>
+        finished ? "FIN" : state switch
+        {
+            TacticalState.PassLeft => "PASS L",
+            TacticalState.PassRight => "PASS R",
+            TacticalState.SideBySide => "S×S",
+            TacticalState.Defend => "DEF",
+            TacticalState.Abort => "ABORT",
+            TacticalState.Rejoin => "REJOIN",
+            _ => "PACE"
+        };
+
+    private static string TacticalCss(TacticalState state) => state switch
+    {
+        TacticalState.PassLeft or TacticalState.PassRight => "pass",
+        TacticalState.SideBySide => "sbs",
+        TacticalState.Defend => "def",
+        TacticalState.Abort or TacticalState.Rejoin => "warn",
+        _ => "pace"
+    };
+}

@@ -1,0 +1,56 @@
+<article class="cd-circuit-card @(Track.IsEdited ? "edited" : "")"
+         style="--card-accent: @Track.AccentHex;"
+         @onclick="@(() => OnOpen.InvokeAsync((Track.Id, WorkspaceMode.Design)))">
+    <div class="cd-circuit-backdrop"></div>
+    @if (Track.HasUnsavedEdits)
+    {
+        <span class="cd-card-status unsaved"><span class="cd-status-dot"></span>EDITED</span>
+    }
+    else if (Track.IsEdited)
+    {
+        <span class="cd-card-status saved"><span class="cd-status-dot"></span>MODIFIED</span>
+    }
+    @if (!string.IsNullOrEmpty(Track.SvgPathData))
+    {
+        <svg class="cd-circuit-outline" viewBox="0 0 220 116" fill="none" aria-hidden="true">
+            @if (!string.IsNullOrEmpty(Track.PitLaneSvgPathData))
+            {
+                <path d="@Track.PitLaneSvgPathData" stroke="rgba(255,255,255,0.42)" stroke-width="1.6" stroke-dasharray="3 2.5" stroke-linecap="round" stroke-linejoin="round" />
+            }
+            <path d="@Track.SvgPathData" stroke="rgba(255,255,255,0.16)" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="@Track.SvgPathData" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+            <line x1="@Track.StartX1.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                  y1="@Track.StartY1.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                  x2="@Track.StartX2.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                  y2="@Track.StartY2.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                  stroke="@Track.AccentHex"
+                  stroke-width="3.2"
+                  stroke-linecap="round" />
+        </svg>
+    }
+    <div class="cd-circuit-card-body">
+        <div class="cd-card-tag">@Track.Tag</div>
+        <h3 class="cd-card-title">@Track.Name</h3>
+        <div class="cd-card-meta">
+            <span>@($"{Track.LengthMeters / 1000.0:0.00} km")</span>
+            <span>·</span>
+            <span>@($"{Track.EstimatedCornerCount} Turns")</span>
+            <span>·</span>
+            <span>@(Track.DrivingDirection == TravelDirection.Clockwise ? "CW" : "CCW")</span>
+        </div>
+        <div class="cd-card-actions">
+            <span class="cd-card-link">SCULPT CIRCUIT &rarr;</span>
+            <button type="button"
+                    class="cd-mini-pill"
+                    @onclick:stopPropagation="true"
+                    @onclick="@(() => OnOpen.InvokeAsync((Track.Id, WorkspaceMode.HotlapLab)))">
+                HOTLAP
+            </button>
+        </div>
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public ListCircuitLibrary.CircuitCardViewModel Track { get; set; } = default!;
+    [Parameter] public EventCallback<(Guid Id, WorkspaceMode Mode)> OnOpen { get; set; }
+}

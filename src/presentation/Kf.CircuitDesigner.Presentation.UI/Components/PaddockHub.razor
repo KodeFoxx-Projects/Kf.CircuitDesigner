@@ -1,0 +1,177 @@
+<main class="cd-paddock">
+    <section class="cd-hero">
+        <div>
+            <div class="cd-kicker">MOTORSPORT SANDBOX · .NET 11 MAUI · PC FIRST</div>
+            <h1 class="cd-hero-title">DESIGN CIRCUITS. PUSH REAL RACING LINES.</h1>
+            <p class="cd-hero-sub">
+                Sculpt smooth closed circuits with Bezier handles, curvature combs, physical banking, and SQLite persistence—driven strictly by C# domain models and CQRS.
+            </p>
+        </div>
+        <div class="cd-hero-actions">
+            <button type="button" class="cd-cta-red cd-cta-lg" @onclick="OnCreateNewCircuit">
+                New Circuit
+            </button>
+            <button type="button" class="cd-btn-outline cd-cta-lg" @onclick="@(() => OnSelectMode.InvokeAsync(WorkspaceMode.Design))">
+                Resume Editor
+            </button>
+        </div>
+    </section>
+
+    <!-- Circuit Calendar -->
+    <section class="cd-section">
+        <div class="cd-section-head">
+            <h2>CIRCUIT CALENDAR</h2>
+            <div class="cd-filter-pills">
+                @foreach (var filter in _filters)
+                {
+                    <button type="button"
+                            class="cd-pill @(_circuitFilter == filter.Key ? "active" : "")"
+                            @onclick="@(() => _circuitFilter = filter.Key)">
+                        @filter.Label
+                    </button>
+                }
+            </div>
+        </div>
+
+        <div class="cd-circuit-grid">
+            @foreach (var track in FilteredCircuits)
+            {
+                <CircuitCard Track="track" OnOpen="OnOpenCircuit" />
+            }
+        </div>
+    </section>
+
+    <!-- Garage: Editable Car Livery Colours, Immutable Car Grades -->
+    <section class="cd-section">
+        <div class="cd-section-head">
+            <h2>GARAGE · VEHICLE CLASSES</h2>
+            <span class="cd-section-note">Active Car: <strong>@SelectedVehicleName</strong> · Click swatches to paint livery (class specs locked)</span>
+        </div>
+
+        <div class="cd-garage-grid">
+            @foreach (var car in Vehicles)
+            {
+                <VehicleClassCard Vehicle="car"
+                                  IsSelected="@(car.Profile.Id == SelectedVehicleId)"
+                                  OnSelect="OnSelectVehicle"
+                                  OnLiveryChanged="OnLiveryChanged"
+                                  OnLiveryReset="OnLiveryReset" />
+            }
+        </div>
+    </section>
+
+    <!-- Broadcast Timing Table (honest state, zero fabricated telemetry) -->
+    <section class="cd-section">
+        <div class="cd-section-head">
+            <h2>LAP TELEMETRY RECORDS</h2>
+            <span class="cd-section-note">Measured SQLite Runs (SI Internal · km/h Display)</span>
+        </div>
+
+        <div class="cd-table-panel">
+            <table class="cd-results-table">
+                <thead>
+                    <tr>
+                        <th>CIRCUIT</th>
+                        <th>CLASS · DRIVER</th>
+                        <th>PROGRAM · STRATEGY</th>
+                        <th>PEAK SPEED / G</th>
+                        <th>SPLITS (S1 · S2 · S3)</th>
+                        <th class="align-right">BEST LAP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (LapRecords.Count == 0)
+                    {
+                        <tr class="cd-empty-row">
+                            <td colspan="6">
+                                No simulated laps recorded yet — run a Hotlap Lab session (Recon, Long Run, or Quali Push) to log real 120 Hz lap times, sector splits, and braking telemetry here.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var rec in LapRecords)
+                        {
+                            var bestLapObj = rec.Laps.OrderBy(l => l.LapTimeSeconds).FirstOrDefault();
+                            <tr class="cd-record-row" @onclick="@(() => OnOpenCircuit.InvokeAsync((rec.TrackDraftId, WorkspaceMode.HotlapLab)))">
+                                <td>
+                                    <strong>@rec.TrackName</strong>
+                                    <div style="font-size:11px; color:var(--cd-muted);">
+                                        @rec.StartedAtUtc.ToLocalTime().ToString("MMM dd · HH:mm") · @rec.Laps.Count lap@(rec.Laps.Count == 1 ? "" : "s") · @rec.BrakingZones.Count brk
+                                    </div>
+                                </td>
+                                <td>
+                                    <strong>@rec.VehicleName</strong>
+                                    <div style="font-size:11px; color:var(--cd-muted);">@rec.DriverName</div>
+                                </td>
+                                <td>
+                                    <span class="cd-rec-badge">@rec.ProgramMode</span>
+                                    <span style="font-size:11px; color:var(--cd-muted); margin-left:6px;">@rec.Strategy</span>
+                                </td>
+                                <td>
+                                    <strong>@($"{UnitConversions.MpsToKmh(rec.PeakSpeedMps):0.0} km/h")</strong>
+                                    <div style="font-size:11px; color:var(--cd-muted);">@($"{rec.PeakLateralG:0.00}g lat · {rec.PeakBrakingG:0.00}g brk")</div>
+                                </td>
+                                <td style="font-size:12px; color:#cbd5e1;">
+                                    @if (bestLapObj is { SectorTimesSeconds.Count: >= 3 })
+                                    {
+                                        @($"{bestLapObj.SectorTimesSeconds[0]:0.00} · {bestLapObj.SectorTimesSeconds[1]:0.00} · {bestLapObj.SectorTimesSeconds[2]:0.00}")
+                                    }
+                                    else
+                                    {
+                                        <span>—</span>
+                                    }
+                                </td>
+                                <td class="align-right">
+                                    <strong style="color:#e879f9; font-size:15px;">@FormatLap(rec.BestLapSeconds)</strong>
+                                    <div class="cd-bt-mini-actions" style="justify-content:flex-end; margin-top:4px;" @onclick:stopPropagation="true">
+                                        <button type="button" class="cd-bt-mini-btn" @onclick="@(() => OnExportRecord.InvokeAsync((rec, "json")))">JSON</button>
+                                        <button type="button" class="cd-bt-mini-btn" @onclick="@(() => OnExportRecord.InvokeAsync((rec, "csv")))">CSV</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+@code {
+    [Parameter] public IReadOnlyList<ListCircuitLibrary.CircuitCardViewModel> Library { get; set; } = [];
+    [Parameter] public IReadOnlyList<VehicleProfileDescriptor> Vehicles { get; set; } = [];
+    [Parameter] public IReadOnlyList<SessionLogRecord> LapRecords { get; set; } = [];
+    [Parameter] public string SelectedVehicleId { get; set; } = string.Empty;
+    [Parameter] public string SelectedVehicleName { get; set; } = string.Empty;
+
+    [Parameter] public EventCallback OnCreateNewCircuit { get; set; }
+    [Parameter] public EventCallback<WorkspaceMode> OnSelectMode { get; set; }
+    [Parameter] public EventCallback<(Guid Id, WorkspaceMode Mode)> OnOpenCircuit { get; set; }
+    [Parameter] public EventCallback<VehicleProfileDescriptor> OnSelectVehicle { get; set; }
+    [Parameter] public EventCallback<(string ProfileId, string PrimaryHex, string SecondaryHex)> OnLiveryChanged { get; set; }
+    [Parameter] public EventCallback<string> OnLiveryReset { get; set; }
+    [Parameter] public EventCallback<(SessionLogRecord Record, string Format)> OnExportRecord { get; set; }
+
+    private static string FormatLap(double seconds)
+    {
+        if (seconds <= 0 || double.IsNaN(seconds)) return "—";
+        var mins = (int)(seconds / 60.0);
+        var rem = seconds - mins * 60.0;
+        return mins > 0 ? $"{mins}:{rem:00.000}" : $"{rem:0.000}s";
+    }
+
+    private string _circuitFilter = "All";
+
+    private readonly (string Key, string Label)[] _filters =
+    [
+        ("All", "All"),
+        ("Saved", "Saved"),
+        ("GP", "Grand Prix"),
+        ("Technical", "Technical"),
+        ("Oval", "Oval")
+    ];
+
+    private IEnumerable<ListCircuitLibrary.CircuitCardViewModel> FilteredCircuits =>
+        _circuitFilter == "All" ? Library : Library.Where(c => c.Category == _circuitFilter);
+}

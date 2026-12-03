@@ -1,0 +1,90 @@
+<div class="cd-card-block cd-node-block">
+    <div class="cd-block-head">
+        <span class="cd-block-title">TRACKSIDE SCENERY (@PlacedCount)</span>
+        <span class="cd-coord-mini">Click · R rotate</span>
+    </div>
+
+    <div class="cd-seg-group">
+        @foreach (var cat in _categories)
+        {
+            <button type="button" class="cd-seg-btn @(_category == cat.Key ? "active" : "")" @onclick="@(() => _category = cat.Key)">@cat.Label</button>
+        }
+    </div>
+
+    <div class="cd-prop-grid">
+        @foreach (var item in FilteredAssets)
+        {
+            <button type="button"
+                    class="cd-prop-tile @(SelectedAssetId == item.Id ? "active" : "")"
+                    title="@item.Name (@($"{item.WidthMeters:0.#}×{item.HeightMeters:0.#} m"))"
+                    @onclick="@(() => OnSelectAsset.InvokeAsync(item.Id))">
+                <img src="@item.PngRelativeUrl" alt="@item.Name" class="cd-prop-thumb" />
+                <span class="cd-prop-name">@item.Name</span>
+            </button>
+        }
+    </div>
+
+    <div class="cd-control-row">
+        <div class="cd-control-label">
+            <span>Prop Scale</span>
+            <strong>@($"{Scale:0.0}×")</strong>
+        </div>
+        <input type="range" class="cd-slider" min="0.5" max="2.0" step="0.1"
+               value="@Scale.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+               @onchange="OnScaleChanged" />
+    </div>
+
+    <div class="cd-btn-row">
+        <button type="button" class="cd-sm-btn @(AutoAlign ? "cd-sm-accent" : "")" @onclick="@(() => OnAutoAlignChanged.InvokeAsync(!AutoAlign))">
+            @(AutoAlign ? "✓ Auto-Align Road" : "Free Angle")
+        </button>
+        @if (SelectedSceneryId.HasValue)
+        {
+            <button type="button" class="cd-sm-btn cd-sm-danger" @onclick="@(() => OnDeleteSelected.InvokeAsync(SelectedSceneryId.Value))">Delete Prop</button>
+        }
+        else if (PlacedCount > 0)
+        {
+            <button type="button" class="cd-sm-btn cd-sm-danger" @onclick="OnClearAll">Clear All</button>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<ListAssetCatalog.SceneryAssetViewModel> CatalogItems { get; set; } = [];
+    [Parameter] public string? SelectedAssetId { get; set; }
+    [Parameter] public Guid? SelectedSceneryId { get; set; }
+    [Parameter] public int PlacedCount { get; set; }
+    [Parameter] public double Scale { get; set; } = 1.0;
+    [Parameter] public bool AutoAlign { get; set; } = true;
+
+    [Parameter] public EventCallback<string> OnSelectAsset { get; set; }
+    [Parameter] public EventCallback<double> OnScaleChangedEvent { get; set; }
+    [Parameter] public EventCallback<bool> OnAutoAlignChanged { get; set; }
+    [Parameter] public EventCallback<Guid> OnDeleteSelected { get; set; }
+    [Parameter] public EventCallback OnClearAll { get; set; }
+
+    private string _category = "All";
+
+    private readonly (string Key, string Label)[] _categories =
+    [
+        ("All", "All"),
+        ("building", "Build"),
+        ("barrier", "Safety"),
+        ("foliage", "Trees"),
+        ("furniture", "Props")
+    ];
+
+    private IEnumerable<ListAssetCatalog.SceneryAssetViewModel> FilteredAssets =>
+        _category == "All"
+            ? CatalogItems
+            : _category == "furniture"
+                ? CatalogItems.Where(a => a.Category.Contains("furniture", StringComparison.OrdinalIgnoreCase))
+                : CatalogItems.Where(a => string.Equals(a.Category, _category, StringComparison.OrdinalIgnoreCase));
+
+    private Task OnScaleChanged(ChangeEventArgs e)
+    {
+        if (double.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var val))
+            return OnScaleChangedEvent.InvokeAsync(val);
+        return Task.CompletedTask;
+    }
+}

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Kf.CircuitDesigner.Core.Domain</RootNamespace>
+    <AssemblyName>Kf.CircuitDesigner.Core.Domain</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Kf.CircuitDesigner.Core.Shared\Kf.CircuitDesigner.Core.Shared.csproj" />
+  </ItemGroup>
+</Project>

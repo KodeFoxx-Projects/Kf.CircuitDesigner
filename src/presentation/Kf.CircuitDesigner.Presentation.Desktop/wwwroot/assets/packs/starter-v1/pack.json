@@ -1,0 +1,604 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "starter-v1",
+  "name": "Circuit Designer Starter Pack",
+  "licenseId": "project-original",
+  "assets": [
+    {
+      "id": "starter.car-openwheel",
+      "packId": "starter-v1",
+      "category": "car",
+      "name": "Car Openwheel",
+      "paths": {
+        "svg": "packs/starter-v1/svg/car-openwheel.svg",
+        "png": "packs/starter-v1/png/car-openwheel.png",
+        "bodyMask": "packs/starter-v1/png/car-openwheel-body-mask.png"
+      },
+      "sha256": {
+        "svg": "ef3f8b4ba224b9e12f71854f80ea721b9911baed296d7f2a31e64b37ba503ea2",
+        "png": "dfd5c15e7250b23008041b4910cfcca75a1d43b5fd34c7625021b2d782cad0b2",
+        "bodyMask": "b5ed5d90fb0c1b8437b103e254a3c47c74bf11a1a2c0c6997e82425d78d47a48"
+      },
+      "sizeMeters": {
+        "width": 2.0,
+        "height": 5.1
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": true,
+        "shape": "oriented-box"
+      },
+      "recolourableBodyMask": true,
+      "licenseId": "project-original",
+      "tags": [
+        "recolourable",
+        "topdown",
+        "vehicle"
+      ]
+    },
+    {
+      "id": "starter.car-gt",
+      "packId": "starter-v1",
+      "category": "car",
+      "name": "Car Gt",
+      "paths": {
+        "svg": "packs/starter-v1/svg/car-gt.svg",
+        "png": "packs/starter-v1/png/car-gt.png",
+        "bodyMask": "packs/starter-v1/png/car-gt-body-mask.png"
+      },
+      "sha256": {
+        "svg": "7d2e644b634fe014b7c41fc33e8aa7f41332ad7cfed299885fe8cf349107a56e",
+        "png": "e994fc25e3c8593994795fa68963e142a45c4b5294a1ac641086ac214f169501",
+        "bodyMask": "a76151847596985d931775ed09ce4fe5f7b43fda018c2f77d58c24fec5358dde"
+      },
+      "sizeMeters": {
+        "width": 1.95,
+        "height": 4.65
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": true,
+        "shape": "oriented-box"
+      },
+      "recolourableBodyMask": true,
+      "licenseId": "project-original",
+      "tags": [
+        "recolourable",
+        "topdown",
+        "vehicle"
+      ]
+    },
+    {
+      "id": "starter.car-touring",
+      "packId": "starter-v1",
+      "category": "car",
+      "name": "Car Touring",
+      "paths": {
+        "svg": "packs/starter-v1/svg/car-touring.svg",
+        "png": "packs/starter-v1/png/car-touring.png",
+        "bodyMask": "packs/starter-v1/png/car-touring-body-mask.png"
+      },
+      "sha256": {
+        "svg": "e8fbfadb8429891a07935df419c43782d8ae720111c1805733b0c957660df0da",
+        "png": "bfe10875ccb89725096cad123da1612d814fa1c3ecf7441f4a6b35df692f7d8d",
+        "bodyMask": "d60c83b0b197347f640d6f2b77cfb6bd3746476f778adf921ce6b70040c79f00"
+      },
+      "sizeMeters": {
+        "width": 1.8,
+        "height": 4.45
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": true,
+        "shape": "oriented-box"
+      },
+      "recolourableBodyMask": true,
+      "licenseId": "project-original",
+      "tags": [
+        "recolourable",
+        "topdown",
+        "vehicle"
+      ]
+    },
+    {
+      "id": "starter.car-kart",
+      "packId": "starter-v1",
+      "category": "car",
+      "name": "Car Kart",
+      "paths": {
+        "svg": "packs/starter-v1/svg/car-kart.svg",
+        "png": "packs/starter-v1/png/car-kart.png",
+        "bodyMask": "packs/starter-v1/png/car-kart-body-mask.png"
+      },
+      "sha256": {
+        "svg": "d16d979f17d61ba30959aec891a6df847111676b4c9f0a4b4c324eb5921f16a8",
+        "png": "907e71201deff9b43f860692163088e842a6dc5cfb33eedf20fc2267e48feb04",
+        "bodyMask": "d4614ac6335a2c7e1c8779c916b40e015fcac35d8435e65ed612d0c128b1cfee"
+      },
+      "sizeMeters": {
+        "width": 1.48,
+        "height": 2.15
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": true,
+        "shape": "oriented-box"
+      },
+      "recolourableBodyMask": true,
+      "licenseId": "project-original",
+      "tags": [
+        "recolourable",
+        "topdown",
+        "vehicle"
+      ]
+    },
+    {
+      "id": "starter.tree-oak",
+      "packId": "starter-v1",
+      "category": "foliage",
+      "name": "Tree Oak",
+      "paths": {
+        "svg": "packs/starter-v1/svg/tree-oak.svg",
+        "png": "packs/starter-v1/png/tree-oak.png"
+      },
+      "sha256": {
+        "svg": "b01f8c8fe7c9645c3c8c0d6d7987163345ba50cf1fe2e60261a00b783884ba5d",
+        "png": "acfcbfbbc0372f731de770c9a2aa8eafdb4a1b52077c3a6e14dd6b7d75ff9b04"
+      },
+      "sizeMeters": {
+        "width": 8,
+        "height": 8
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "project-original",
+      "tags": [
+        "tree",
+        "shadow",
+        "scenery"
+      ]
+    },
+    {
+      "id": "starter.tree-pine",
+      "packId": "starter-v1",
+      "category": "foliage",
+      "name": "Tree Pine",
+      "paths": {
+        "svg": "packs/starter-v1/svg/tree-pine.svg",
+        "png": "packs/starter-v1/png/tree-pine.png"
+      },
+      "sha256": {
+        "svg": "19fcc753695973a9ffc447a95f8a62d2dd05d7bf98aded534083af995937ec50",
+        "png": "ad45d2cd33f65de643100a0c9801ae0830b79320da26565cbb54d15bc699c0ff"
+      },
+      "sizeMeters": {
+        "width": 7,
+        "height": 8
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "project-original",
+      "tags": [
+        "tree",
+        "shadow",
+        "scenery"
+      ]
+    },
+    {
+      "id": "starter.tree-bush",
+      "packId": "starter-v1",
+      "category": "foliage",
+      "name": "Tree Bush",
+      "paths": {
+        "svg": "packs/starter-v1/svg/tree-bush.svg",
+        "png": "packs/starter-v1/png/tree-bush.png"
+      },
+      "sha256": {
+        "svg": "42f8a01b400593c448b398914bf2b38eb9fce3bc0ffbdb3daa07541a906224c4",
+        "png": "a2f16081d1ee9f772698c03fecdfa9e05e0841bc92c790e67137f310cdd398c2"
+      },
+      "sizeMeters": {
+        "width": 4.2,
+        "height": 4.2
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "project-original",
+      "tags": [
+        "shrub",
+        "scenery"
+      ]
+    },
+    {
+      "id": "starter.barrier-metal",
+      "packId": "starter-v1",
+      "category": "barrier",
+      "name": "Barrier Metal",
+      "paths": {
+        "svg": "packs/starter-v1/svg/barrier-metal.svg",
+        "png": "packs/starter-v1/png/barrier-metal.png"
+      },
+      "sha256": {
+        "svg": "cb242d4a83faadfa4e37a5ba15a4cf0f7484f61b7de821a6e9e180b9be3eb6ca",
+        "png": "8e199622c117cf3e67338e5ad2915362f3b077edc662dd0ecb4c45f4addefbb1"
+      },
+      "sizeMeters": {
+        "width": 12,
+        "height": 0.5
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": true,
+        "shape": "oriented-box"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "project-original",
+      "tags": [
+        "fence",
+        "physical",
+        "trackside"
+      ]
+    },
+    {
+      "id": "starter.tyre-wall",
+      "packId": "starter-v1",
+      "category": "barrier",
+      "name": "Tyre Wall",
+      "paths": {
+        "svg": "packs/starter-v1/svg/tyre-wall.svg",
+        "png": "packs/starter-v1/png/tyre-wall.png"
+      },
+      "sha256": {
+        "svg": "5f0435185b9febe8f86ed8194245d36b7e786062daae81ffa2b15027c34d54cf",
+        "png": "90b80e3bcebf9de178ce702fb637b2f322ceba637d087af77c91c81839128cc4"
+      },
+      "sizeMeters": {
+        "width": 10,
+        "height": 1.0
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": true,
+        "shape": "oriented-box"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "project-original",
+      "tags": [
+        "tyres",
+        "physical",
+        "trackside"
+      ]
+    },
+    {
+      "id": "starter.cone",
+      "packId": "starter-v1",
+      "category": "track-furniture",
+      "name": "Cone",
+      "paths": {
+        "svg": "packs/starter-v1/svg/cone.svg",
+        "png": "packs/starter-v1/png/cone.png"
+      },
+      "sha256": {
+        "svg": "cea0a0536c3171a0391beebab23e642e09c43f0c4c950d4a1d3c87d0a5420c27",
+        "png": "dc3a5968e40b859b2ec8c78370bde213087137996f046b850b04dc8631b1ff7c"
+      },
+      "sizeMeters": {
+        "width": 0.5,
+        "height": 0.5
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "project-original",
+      "tags": [
+        "safety",
+        "scenery"
+      ]
+    },
+    {
+      "id": "starter.pit-building",
+      "packId": "starter-v1",
+      "category": "building",
+      "name": "Pit Building",
+      "paths": {
+        "svg": "packs/starter-v1/svg/pit-building.svg",
+        "png": "packs/starter-v1/png/pit-building.png"
+      },
+      "sha256": {
+        "svg": "f5a45f958cd88a7211d40729ba3bfdaf01fb1c370eff5399a9fae89a8f809730",
+        "png": "e72a999ddfad39bd60fe3ca79e060f78841ecf8fb5bac5508957d4f1dffa3a6d"
+      },
+      "sizeMeters": {
+        "width": 24,
+        "height": 10
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "project-original",
+      "tags": [
+        "paddock",
+        "trackside"
+      ]
+    },
+    {
+      "id": "starter.grandstand",
+      "packId": "starter-v1",
+      "category": "building",
+      "name": "Grandstand",
+      "paths": {
+        "svg": "packs/starter-v1/svg/grandstand.svg",
+        "png": "packs/starter-v1/png/grandstand.png"
+      },
+      "sha256": {
+        "svg": "46fe81f5f3926d63bf43934ebd7461f678796f445163ca471a86abbcb4aabd4e",
+        "png": "032c4ec34b5a62cb1ba8c4d9fddcd350ed4b4c90bded082f936c00eb50c7a3c2"
+      },
+      "sizeMeters": {
+        "width": 28,
+        "height": 12
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "project-original",
+      "tags": [
+        "spectators",
+        "trackside"
+      ]
+    },
+    {
+      "id": "starter.marshal-hut",
+      "packId": "starter-v1",
+      "category": "building",
+      "name": "Marshal Hut",
+      "paths": {
+        "svg": "packs/starter-v1/svg/marshal-hut.svg",
+        "png": "packs/starter-v1/png/marshal-hut.png"
+      },
+      "sha256": {
+        "svg": "d84c56874968a97a33f445ba60889e3382dc47cdeb646e6a2f94a022ce0d8935",
+        "png": "e180aaf486daebcc8c016f39928a365214987bd0a464dcb10c0a3f023f350a41"
+      },
+      "sizeMeters": {
+        "width": 6.2,
+        "height": 5.2
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "project-original",
+      "tags": [
+        "marshal",
+        "trackside"
+      ]
+    },
+    {
+      "id": "starter.start-gantry",
+      "packId": "starter-v1",
+      "category": "track-furniture",
+      "name": "Start Gantry",
+      "paths": {
+        "svg": "packs/starter-v1/svg/start-gantry.svg",
+        "png": "packs/starter-v1/png/start-gantry.png"
+      },
+      "sha256": {
+        "svg": "441287fdb897fd1726e8939c39144d5666255f462c51782afd8622096f7499f4",
+        "png": "b2c20c952529d15e3576aa39e3aeca3bec18417f33b38535d3b81cbc2d06f6f0"
+      },
+      "sizeMeters": {
+        "width": 18,
+        "height": 0.7
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "project-original",
+      "tags": [
+        "start",
+        "finish",
+        "trackside"
+      ]
+    },
+    {
+      "id": "starter.asphalt-tile",
+      "packId": "starter-v1",
+      "category": "surface",
+      "name": "Asphalt Tile",
+      "paths": {
+        "svg": "packs/starter-v1/svg/asphalt-tile.svg",
+        "png": "packs/starter-v1/png/asphalt-tile.png"
+      },
+      "sha256": {
+        "svg": "272f6a365302e4478076d20941d6b7faec80ac6ae22dbd938887b5aac57c80c8",
+        "png": "7e208280473acae214c2576b48100ab3ff7683ff6333559c3fb54d381ac1ff24"
+      },
+      "sizeMeters": {
+        "width": 8,
+        "height": 8
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "project-original",
+      "tags": [
+        "tiling",
+        "asphalt",
+        "physical-material"
+      ]
+    },
+    {
+      "id": "starter.grass-tile",
+      "packId": "starter-v1",
+      "category": "surface",
+      "name": "Grass Tile",
+      "paths": {
+        "svg": "packs/starter-v1/svg/grass-tile.svg",
+        "png": "packs/starter-v1/png/grass-tile.png"
+      },
+      "sha256": {
+        "svg": "f5ed59fc1d66c0a3c3b502eb65d125d8f0e2f7e845a0e6e7526dd38134857a3f",
+        "png": "b91c884f913552436e89c9fd32a206cd6a00803e047a362508aad42ab444c77e"
+      },
+      "sizeMeters": {
+        "width": 8,
+        "height": 8
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "project-original",
+      "tags": [
+        "tiling",
+        "grass",
+        "physical-material"
+      ]
+    },
+    {
+      "id": "starter.gravel-tile",
+      "packId": "starter-v1",
+      "category": "surface",
+      "name": "Gravel Tile",
+      "paths": {
+        "svg": "packs/starter-v1/svg/gravel-tile.svg",
+        "png": "packs/starter-v1/png/gravel-tile.png"
+      },
+      "sha256": {
+        "svg": "14495cbfef3e47c37e8acb87f229f954c9642363aee2133a55ef2af63a90078d",
+        "png": "212d0ffa900f16d3ed0ef6c4fb1da83fde0ac17a9a9d36d33cf8beb84d9f806e"
+      },
+      "sizeMeters": {
+        "width": 8,
+        "height": 8
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "project-original",
+      "tags": [
+        "tiling",
+        "gravel",
+        "physical-material"
+      ]
+    },
+    {
+      "id": "starter.kerb-red-white",
+      "packId": "starter-v1",
+      "category": "surface-detail",
+      "name": "Kerb Red White",
+      "paths": {
+        "svg": "packs/starter-v1/svg/kerb-red-white.svg",
+        "png": "packs/starter-v1/png/kerb-red-white.png"
+      },
+      "sha256": {
+        "svg": "302b4650e9d6433bd6efb1107009ec92695e7286724db2e7d9e0f0e188d30779",
+        "png": "52cb7d42209266f32ec69cf58005b5b5aba8e0fc46c1755e3983ff52350cba3e"
+      },
+      "sizeMeters": {
+        "width": 8.0,
+        "height": 1.15
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "project-original",
+      "tags": [
+        "kerb",
+        "marking"
+      ]
+    }
+  ]
+}

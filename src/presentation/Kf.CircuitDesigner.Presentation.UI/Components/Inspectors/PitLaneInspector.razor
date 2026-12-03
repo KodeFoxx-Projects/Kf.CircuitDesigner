@@ -1,0 +1,64 @@
+<div class="cd-card-block cd-node-block">
+    <div class="cd-block-head">
+        <span class="cd-block-title">FIA DRIVEABLE PIT LANE</span>
+        <span class="cd-coord-mini">@(PitLane is null ? "Not added" : $"{PitLane.PitBoxes.Count} Boxes")</span>
+    </div>
+
+    <div class="cd-btn-row">
+        <button type="button" class="cd-sm-btn cd-sm-accent" @onclick="@(() => OnGeneratePit.InvokeAsync(TrackSide.Left))">Generate Left</button>
+        <button type="button" class="cd-sm-btn cd-sm-accent" @onclick="@(() => OnGeneratePit.InvokeAsync(TrackSide.Right))">Generate Right</button>
+    </div>
+
+    @if (PitLane is not null)
+    {
+        <div class="cd-control-row">
+            <div class="cd-control-label">
+                <span>Pit Width</span>
+                <strong>@($"{PitLane.WidthMeters:0.0} m")</strong>
+            </div>
+            <input type="range"
+                   class="cd-slider"
+                   min="5.0"
+                   max="14.0"
+                   step="0.5"
+                   value="@PitLane.WidthMeters.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                   @onchange="OnWidthChanged" />
+        </div>
+
+        <div class="cd-control-row">
+            <span class="cd-field-label">Pit Speed Limit</span>
+            <div class="cd-seg-group">
+                <button type="button"
+                        class="cd-seg-btn @(PitLane.SpeedLimitMps < 19.0 ? "active" : "")"
+                        @onclick="@(() => OnUpdatePitSettings.InvokeAsync((PitLane.WidthMeters, 60.0 / 3.6)))">
+                    60 km/h
+                </button>
+                <button type="button"
+                        class="cd-seg-btn @(PitLane.SpeedLimitMps >= 19.0 ? "active" : "")"
+                        @onclick="@(() => OnUpdatePitSettings.InvokeAsync((PitLane.WidthMeters, 80.0 / 3.6)))">
+                    80 km/h
+                </button>
+            </div>
+        </div>
+
+        <div class="cd-kv"><span>Pit Length</span><strong>@($"{PitLane.LengthMeters:0} m")</strong></div>
+        <div class="cd-hint-box" style="padding: 6px 8px;">Drag the amber pit handles on the canvas to sculpt entry, garage straight, and rejoin.</div>
+
+        <button type="button" class="cd-sm-btn cd-sm-danger" @onclick="OnRemovePit">Remove Pit Lane</button>
+    }
+</div>
+
+@code {
+    [Parameter] public CompiledPitLane? PitLane { get; set; }
+    [Parameter] public EventCallback<TrackSide> OnGeneratePit { get; set; }
+    [Parameter] public EventCallback<(double WidthMeters, double SpeedLimitMps)> OnUpdatePitSettings { get; set; }
+    [Parameter] public EventCallback OnRemovePit { get; set; }
+
+    private Task OnWidthChanged(ChangeEventArgs e)
+    {
+        if (PitLane is null) return Task.CompletedTask;
+        if (double.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var val))
+            return OnUpdatePitSettings.InvokeAsync((val, PitLane.SpeedLimitMps));
+        return Task.CompletedTask;
+    }
+}

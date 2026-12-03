@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256" viewBox="0 0 512 256">
+<defs><linearGradient id="roof" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#AABBC2"/><stop offset="1" stop-color="#627982"/></linearGradient></defs>
+<rect x="54" y="60" width="420" height="176" rx="8" fill="#0F2429" opacity=".20" transform="translate(10 11)"/>
+<rect x="49" y="51" width="420" height="175" fill="#677F83" stroke="#345058" stroke-width="8"/>
+<rect x="38" y="30" width="444" height="76" rx="7" fill="url(#roof)" stroke="#526A74" stroke-width="8"/>
+<path d="M50 53 L466 53" stroke="#E0E5DC" stroke-width="7"/>
+<g fill="#2C434B" stroke="#D5DFD9" stroke-width="5"><rect x="65" y="127" width="71" height="76"/><rect x="145" y="127" width="71" height="76"/><rect x="225" y="127" width="71" height="76"/><rect x="305" y="127" width="71" height="76"/><rect x="385" y="127" width="71" height="76"/></g>
+<g stroke="#97AAB0" stroke-width="3"><path d="M101 130 V198"/><path d="M181 130 V198"/><path d="M261 130 V198"/><path d="M341 130 V198"/><path d="M421 130 V198"/></g>
+</svg>

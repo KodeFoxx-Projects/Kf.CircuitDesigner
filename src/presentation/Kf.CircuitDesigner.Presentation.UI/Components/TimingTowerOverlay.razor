@@ -1,0 +1,397 @@
+<aside class="cd-broadcast-tower @(_showSplits || _activeTab != "timing" ? "expanded" : "")">
+    <div class="cd-bt-header">
+        <div class="cd-bt-title-row">
+            <span class="cd-bt-live-tag">@HeaderTitle</span>
+            <span class="cd-bt-lap-pill">
+                @if (IsRaceMode)
+                {
+                    @($"LAP {LeaderLap}/{TargetLaps}")
+                }
+                else
+                {
+                    @($"LAP {Math.Min(TargetLaps, (PrimaryCar?.CompletedLaps ?? 0) + 1)}/{TargetLaps}")
+                }
+            </span>
+        </div>
+
+        <div class="cd-bt-controls">
+            <button type="button"
+                    class="cd-bt-pill @(FollowCamera ? "active" : "")"
+                    title="Toggle Broadcast Chase Follow Cam (smooth look-ahead zoom)"
+                    @onclick="OnToggleFollowCamera">
+                @(FollowCamera ? "● FOLLOW" : "○ OVERVIEW")
+            </button>
+
+            <button type="button"
+                    class="cd-bt-pill @(AudioEnabled ? "active-green" : "")"
+                    title="Toggle Unique Per-Car Engine & Tyre Audio"
+                    @onclick="OnToggleAudio">
+                @(AudioEnabled ? "SFX ON" : "MUTED")
+            </button>
+
+            @if (IsRaceMode)
+            {
+                <button type="button"
+                        class="cd-bt-pill @(_showSplits ? "active-sub" : "")"
+                        title="Expand S1 / S2 / S3 Split Times"
+                        @onclick="@(() => _showSplits = !_showSplits)">
+                    @(_showSplits ? "SPLITS ▾" : "SPLITS ▸")
+                </button>
+            }
+        </div>
+
+        <div class="cd-bt-speed-row" title="Single-clock 120 Hz playback speed (works in all modes)">
+            <span class="cd-bt-spd-lbl">SPEED</span>
+            @foreach (var rate in new[] { 0.5, 1.0, 2.0, 4.0 })
+            {
+                <button type="button"
+                        class="cd-bt-spd @(Math.Abs(PlaybackRate - rate) < 0.05 ? "active" : "")"
+                        @onclick="@(() => OnPlaybackRateChanged.InvokeAsync(rate))">
+                    @($"{rate:0.#}×")
+                </button>
+            }
+        </div>
+
+        @if (AudioEnabled)
+        {
+            <div class="cd-bt-vol-row">
+                <span>VOL</span>
+                <input type="range"
+                       min="0.05"
+                       max="1.0"
+                       step="0.05"
+                       value="@AudioVolume.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
+                       @oninput="HandleVolumeInput" />
+                <span>@($"{AudioVolume * 100:0}%")</span>
+            </div>
+        }
+
+        @if (!IsRaceMode)
+        {
+            <div class="cd-bt-tabs">
+                <button type="button" class="cd-bt-tab @(_activeTab == "timing" ? "active" : "")" @onclick="@(() => _activeTab = "timing")">SPLITS</button>
+                <button type="button" class="cd-bt-tab @(_activeTab == "braking" ? "active" : "")" @onclick="@(() => _activeTab = "braking")">BRAKING (@BrakingCount)</button>
+                <button type="button" class="cd-bt-tab @(_activeTab == "logs" ? "active" : "")" @onclick="@(() => _activeTab = "logs")">LOGS (@SavedSessions.Count)</button>
+            </div>
+        }
+    </div>
+
+    @if (IsRaceMode)
+    {
+        @if (Snapshot is { Cars.Count: > 0 })
+        {
+            <div class="cd-bt-list">
+                <div class="cd-bt-cols @(_showSplits ? "splits" : "")">
+                    <span>P</span>
+                    <span>DRV</span>
+                    <span style="text-align:right;">GAP</span>
+                    @if (_showSplits)
+                    {
+                        <span style="text-align:right;">S1</span>
+                        <span style="text-align:right;">S2</span>
+                        <span style="text-align:right;">S3</span>
+                        <span style="text-align:right;">BEST</span>
+                    }
+                    else
+                    {
+                        <span style="text-align:right;">LAST</span>
+                    }
+                </div>
+
+                @foreach (var car in Snapshot.Cars)
+                {
+                    var isFocused = string.Equals(car.CarId, Snapshot.FollowedCarId, StringComparison.OrdinalIgnoreCase);
+                    <button type="button"
+                            class="cd-bt-row @(_showSplits ? "splits" : "") @(isFocused ? "focused" : "")"
+                            title="Click to lock Follow Cam & Engine Audio onto @car.DisplayName"
+                            @onclick="@(() => OnFocusCar.InvokeAsync(car.CarId))">
+                        <span class="cd-bt-pos">@car.Position</span>
+                        <span class="cd-bt-drv">
+                            <i class="cd-livery-bar" style="background:@car.PrimaryHex"></i>
+                            <strong>@car.Code</strong>
+                            @if (isFocused)
+                            {
+                                <span class="cd-bt-cam-dot" title="Camera & Audio Focus">●</span>
+                            }
+                        </span>
+                        <span class="cd-bt-num">
+                            @(car.Position == 1 ? "LEAD" : $"+{car.GapToLeaderSeconds:0.00}")
+                        </span>
+
+                        @if (_showSplits)
+                        {
+                            @for (var sIdx = 0; sIdx < 3; sIdx++)
+                            {
+                                var sVal = car.CurrentSectorTimes.Count > sIdx ? car.CurrentSectorTimes[sIdx] : null;
+                                var cls = SectorColorClass(sVal, car.BestSectorTimes, Snapshot.OverallBestSectorTimes, sIdx);
+                                <span class="cd-bt-sec @cls">@(sVal.HasValue ? $"{sVal.Value:0.0}" : "—")</span>
+                            }
+                            <span class="cd-bt-num best">
+                                @(car.BestLapTimeSeconds.HasValue ? FormatLapShort(car.BestLapTimeSeconds.Value) : "—")
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="cd-bt-num">
+                                @(car.LastLapTimeSeconds.HasValue ? FormatLapShort(car.LastLapTimeSeconds.Value) : $"{UnitConversions.MpsToKmh(car.SpeedMps):0}k")
+                            </span>
+                        }
+                    </button>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="cd-bt-empty">Start the race to track live gaps, S1/S2/S3 splits, and per-car audio.</div>
+        }
+    }
+    else if (_activeTab == "timing")
+    {
+        @if (PrimaryCar is not null && Snapshot is not null)
+        {
+            <div class="cd-bt-hotlap">
+                <div class="cd-bt-live-lap">
+                    <div>
+                        <span class="cd-bt-sub-lbl">LIVE LAP · @ProgramLabel</span>
+                        <strong>@FormatLapFull(PrimaryCar.CurrentLapTimeSeconds)</strong>
+                    </div>
+                    <div style="text-align:right;">
+                        <span class="cd-bt-sub-lbl">BEST LAP</span>
+                        <strong class="purple">
+                            @(PrimaryCar.BestLapTimeSeconds.HasValue ? FormatLapFull(PrimaryCar.BestLapTimeSeconds.Value) : "—")
+                        </strong>
+                    </div>
+                </div>
+
+                <div class="cd-bt-driver-pill">
+                    <strong>@PrimaryCar.DriverPhase</strong>
+                    <span>@PrimaryCar.DriverDecision</span>
+                </div>
+
+                <div class="cd-bt-live-sectors">
+                    @for (var sIdx = 0; sIdx < 3; sIdx++)
+                    {
+                        var val = PrimaryCar.CurrentSectorTimes.Count > sIdx ? PrimaryCar.CurrentSectorTimes[sIdx] : null;
+                        var pred = PredictedSectors is not null && PredictedSectors.Count > sIdx ? PredictedSectors[sIdx] : (double?)null;
+                        var cls = SectorColorClass(val, PrimaryCar.BestSectorTimes, Snapshot.OverallBestSectorTimes, sIdx);
+                        <div class="cd-bt-sec-card @cls">
+                            <span>S@(sIdx + 1)</span>
+                            <strong>@(val.HasValue ? $"{val.Value:0.000}" : "—")</strong>
+                            @if (val.HasValue && pred.HasValue)
+                            {
+                                var d = val.Value - pred.Value;
+                                <small>@(d <= 0 ? $"{d:0.00}" : $"+{d:0.00}")</small>
+                            }
+                        </div>
+                    }
+                </div>
+
+                @if (Snapshot.CompletedLaps.Count > 0)
+                {
+                    <div class="cd-bt-sub-row">
+                        <span class="cd-bt-sub-lbl">COMPLETED LAPS</span>
+                        <div class="cd-bt-mini-actions">
+                            <button type="button" class="cd-bt-mini-btn" title="Save session telemetry & braking log to SQLite" @onclick="OnSaveCurrentSession">SAVE</button>
+                            <button type="button" class="cd-bt-mini-btn" title="Export session log as JSON" @onclick="@(() => OnExportCurrentSession.InvokeAsync("json"))">JSON</button>
+                            <button type="button" class="cd-bt-mini-btn" title="Export session log as CSV" @onclick="@(() => OnExportCurrentSession.InvokeAsync("csv"))">CSV</button>
+                        </div>
+                    </div>
+                    <div class="cd-bt-lap-table">
+                        <div class="cd-bt-lap-row head">
+                            <span>L</span>
+                            <span>S1</span>
+                            <span>S2</span>
+                            <span>S3</span>
+                            <span style="text-align:right;">TIME</span>
+                        </div>
+                        @foreach (var lap in Snapshot.CompletedLaps.TakeLast(7).Reverse())
+                        {
+                            var isBest = Snapshot.BestLap is not null && lap.LapNumber == Snapshot.BestLap.LapNumber;
+                            <div class="cd-bt-lap-row @(isBest ? "best-lap" : "")">
+                                <span>@lap.LapNumber</span>
+                                <span>@(lap.SectorTimesSeconds.Count > 0 ? $"{lap.SectorTimesSeconds[0]:0.0}" : "—")</span>
+                                <span>@(lap.SectorTimesSeconds.Count > 1 ? $"{lap.SectorTimesSeconds[1]:0.0}" : "—")</span>
+                                <span>@(lap.SectorTimesSeconds.Count > 2 ? $"{lap.SectorTimesSeconds[2]:0.0}" : "—")</span>
+                                <span style="text-align:right;">@FormatLapFull(lap.LapTimeSeconds)</span>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="cd-bt-empty">Pick Recon, Long Run, or Quali Push and start driving to collect live lap &amp; split telemetry.</div>
+        }
+    }
+    else if (_activeTab == "braking")
+    {
+        var zones = Snapshot?.LatestBrakingZones ?? [];
+        @if (zones.Count > 0)
+        {
+            <div class="cd-bt-sub-row">
+                <span class="cd-bt-sub-lbl">MEASURED BRAKING ZONES</span>
+                <div class="cd-bt-mini-actions">
+                    <button type="button" class="cd-bt-mini-btn" @onclick="OnSaveCurrentSession">SAVE</button>
+                    <button type="button" class="cd-bt-mini-btn" @onclick="@(() => OnExportCurrentSession.InvokeAsync("csv"))">CSV</button>
+                </div>
+            </div>
+            <div class="cd-bt-brk-list">
+                @foreach (var z in zones)
+                {
+                    <div class="cd-bt-brk-card">
+                        <div class="cd-bt-brk-top">
+                            <strong>@z.CornerTag</strong>
+                            <span class="cd-bt-brk-g">@($"{z.PeakBrakingG:0.0}g · {z.BrakingDistanceMeters:0}m")</span>
+                        </div>
+                        <div class="cd-bt-brk-meta">
+                            <span>@($"{UnitConversions.MpsToKmh(z.EntrySpeedMps):0} → {UnitConversions.MpsToKmh(z.ApexSpeedMps):0} → {UnitConversions.MpsToKmh(z.ExitSpeedMps):0} km/h")</span>
+                            <span>@($"Trail {z.TrailBrakeSeconds:0.00}s")</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="cd-bt-empty">Braking zones appear automatically as the car hits braking points on track.</div>
+        }
+    }
+    else
+    {
+        @if (SavedSessions.Count > 0)
+        {
+            <div class="cd-bt-log-list">
+                @foreach (var log in SavedSessions)
+                {
+                    var expanded = _expandedLogId == log.Id;
+                    <div class="cd-bt-log-card @(expanded ? "open" : "")">
+                        <div class="cd-bt-log-head" @onclick="@(() => _expandedLogId = expanded ? null : log.Id)">
+                            <div>
+                                <span class="cd-bt-log-prog">@log.ProgramMode.ToString().ToUpperInvariant() · @log.Strategy</span>
+                                <strong>@log.VehicleName · @FormatLapFull(log.BestLapSeconds)</strong>
+                                <small>@log.StartedAtUtc.ToLocalTime().ToString("HH:mm") · @log.Laps.Count laps · @log.BrakingZones.Count brk</small>
+                            </div>
+                            <div class="cd-bt-mini-actions" @onclick:stopPropagation="true">
+                                <button type="button" class="cd-bt-mini-btn" title="Export JSON" @onclick="@(() => OnExportSavedSession.InvokeAsync((log, "json")))">JSON</button>
+                                <button type="button" class="cd-bt-mini-btn" title="Export CSV" @onclick="@(() => OnExportSavedSession.InvokeAsync((log, "csv")))">CSV</button>
+                                <button type="button" class="cd-bt-mini-btn del" title="Delete log" @onclick="@(() => OnDeleteSavedSession.InvokeAsync(log.Id))">×</button>
+                            </div>
+                        </div>
+                        @if (expanded)
+                        {
+                            <div class="cd-bt-log-detail">
+                                @foreach (var l in log.Laps.Take(5))
+                                {
+                                    <div class="cd-bt-lap-row">
+                                        <span>L@(l.LapNumber)</span>
+                                        <span>@(l.SectorTimesSeconds.Count > 0 ? $"{l.SectorTimesSeconds[0]:0.0}" : "—")</span>
+                                        <span>@(l.SectorTimesSeconds.Count > 1 ? $"{l.SectorTimesSeconds[1]:0.0}" : "—")</span>
+                                        <span>@(l.SectorTimesSeconds.Count > 2 ? $"{l.SectorTimesSeconds[2]:0.0}" : "—")</span>
+                                        <span style="text-align:right;">@FormatLapFull(l.LapTimeSeconds)</span>
+                                    </div>
+                                }
+                                @if (log.BrakingZones.Count > 0)
+                                {
+                                    <div class="cd-bt-sub-lbl" style="margin-top:4px;">TOP BRAKING ZONES</div>
+                                    @foreach (var bz in log.BrakingZones.OrderByDescending(b => b.PeakBrakingG).Take(4))
+                                    {
+                                        <div class="cd-bt-brk-mini">
+                                            <span>@bz.CornerTag</span>
+                                            <span>@($"{UnitConversions.MpsToKmh(bz.EntrySpeedMps):0}→{UnitConversions.MpsToKmh(bz.ApexSpeedMps):0} km/h · {bz.PeakBrakingG:0.0}g · {bz.BrakingDistanceMeters:0}m")</span>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="cd-bt-empty">No saved SQLite session logs for this circuit yet. Complete a Recon, Long Run, or Quali Push stint (or click SAVE) to archive telemetry &amp; braking data.</div>
+        }
+    }
+</aside>
+
+@code {
+    [Parameter] public bool IsRaceMode { get; set; }
+    [Parameter] public HotlapProgramMode ProgramMode { get; set; } = HotlapProgramMode.QualifyingPush;
+    [Parameter] public int TargetLaps { get; set; } = 5;
+    [Parameter] public double PlaybackRate { get; set; } = 1.0;
+    [Parameter] public SimulationSessionSnapshot? Snapshot { get; set; }
+    [Parameter] public IReadOnlyList<double>? PredictedSectors { get; set; }
+    [Parameter] public IReadOnlyList<SessionLogRecord> SavedSessions { get; set; } = [];
+    [Parameter] public bool FollowCamera { get; set; }
+    [Parameter] public bool AudioEnabled { get; set; } = true;
+    [Parameter] public double AudioVolume { get; set; } = 0.55;
+
+    [Parameter] public EventCallback OnToggleFollowCamera { get; set; }
+    [Parameter] public EventCallback OnToggleAudio { get; set; }
+    [Parameter] public EventCallback<double> OnAudioVolumeChanged { get; set; }
+    [Parameter] public EventCallback<double> OnPlaybackRateChanged { get; set; }
+    [Parameter] public EventCallback<string> OnFocusCar { get; set; }
+    [Parameter] public EventCallback OnSaveCurrentSession { get; set; }
+    [Parameter] public EventCallback<string> OnExportCurrentSession { get; set; }
+    [Parameter] public EventCallback<(SessionLogRecord Record, string Format)> OnExportSavedSession { get; set; }
+    [Parameter] public EventCallback<Guid> OnDeleteSavedSession { get; set; }
+
+    private bool _showSplits = true;
+    private string _activeTab = "timing";
+    private Guid? _expandedLogId;
+
+    private CarFrameSnapshot? PrimaryCar =>
+        Snapshot is { Cars.Count: > 0 } ? Snapshot.Cars[0] : null;
+
+    private int LeaderLap =>
+        PrimaryCar is not null ? Math.Min(TargetLaps, PrimaryCar.CompletedLaps + 1) : 1;
+
+    private int BrakingCount => Snapshot?.LatestBrakingZones.Count ?? 0;
+
+    private string ProgramLabel => ProgramMode switch
+    {
+        HotlapProgramMode.Reconnaissance => "RECON",
+        HotlapProgramMode.LongRun => "LONG RUN",
+        _ => "QUALI PUSH"
+    };
+
+    private string HeaderTitle => IsRaceMode ? "RACE TOWER" : $"HOTLAP · {ProgramLabel}";
+
+    private Task HandleVolumeInput(ChangeEventArgs e)
+    {
+        if (double.TryParse(e.Value?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var vol))
+            return OnAudioVolumeChanged.InvokeAsync(vol);
+        return Task.CompletedTask;
+    }
+
+    private static string SectorColorClass(
+        double? val,
+        IReadOnlyList<double?> personalBest,
+        IReadOnlyList<double?> overallBest,
+        int idx)
+    {
+        if (!val.HasValue) return "empty";
+        var ov = overallBest.Count > idx ? overallBest[idx] : null;
+        if (ov.HasValue && val.Value <= ov.Value + 0.002) return "purple";
+        var pb = personalBest.Count > idx ? personalBest[idx] : null;
+        if (pb.HasValue && val.Value <= pb.Value + 0.002) return "green";
+        return "yellow";
+    }
+
+    private static string FormatLapFull(double sec)
+    {
+        if (sec <= 0 || double.IsNaN(sec)) return "—";
+        var m = (int)(sec / 60.0);
+        var r = sec - m * 60.0;
+        return m > 0 ? $"{m}:{r:00.000}" : $"{r:0.000}";
+    }
+
+    private static string FormatLapShort(double sec)
+    {
+        if (sec <= 0 || double.IsNaN(sec)) return "—";
+        var m = (int)(sec / 60.0);
+        var r = sec - m * 60.0;
+        return m > 0 ? $"{m}:{r:00.0}" : $"{r:0.00}";
+    }
+}

@@ -1,0 +1,1445 @@
+@page "/"
+@implements IAsyncDisposable
+@inject IMediator Mediator
+@inject CircuitRendererBridge Renderer
+@inject ISimulationSessionService SimSession
+
+<div class="cd-shell" style="@AccentStyleVariables">
+    <TopNavBar ActiveMode="_mode"
+               ActiveCircuitName="@_draft?.Name"
+               IsDirty="_isDirty"
+               ActiveAccent="_appearance?.ActiveAccent"
+               AccentPresets="@(_appearance?.Presets ?? [])"
+               OnSelectMode="SelectModeAsync"
+               OnSelectAccent="HandleSelectAccentAsync"
+               OnCreateNewCircuit="CreateNewCircuitAsync"
+               OnSaveDraft="SaveActiveDraftAsync" />
+
+    @if (!string.IsNullOrEmpty(_toastMessage))
+    {
+        <div class="cd-toast">@_toastMessage</div>
+    }
+
+    @if (_mode == WorkspaceMode.Paddock)
+    {
+        <PaddockHub Library="_library"
+                    Vehicles="_vehicles"
+                    LapRecords="_allLapRecords"
+                    SelectedVehicleId="@_selectedVehicleId"
+                    SelectedVehicleName="@_selectedVehicleName"
+                    OnCreateNewCircuit="CreateNewCircuitAsync"
+                    OnSelectMode="SelectModeAsync"
+                    OnOpenCircuit="HandleOpenCircuitAsync"
+                    OnSelectVehicle="SelectVehicle"
+                    OnLiveryChanged="HandleLiveryChangedAsync"
+                    OnLiveryReset="HandleLiveryResetAsync"
+                    OnExportRecord="ExportSavedSessionLogAsync" />
+    }
+    else
+    {
+        <main class="cd-stage">
+            <div id="cd-canvas-host" class="cd-canvas-host"></div>
+
+            @if (_compiled is not null)
+            {
+                <div class="cd-compile-pill @(_compiled.HasErrors ? "error" : _compiled.HasWarnings ? "warn" : "valid")">
+                    <span class="cd-compile-dot"></span>
+                    @if (_compiled.HasErrors)
+                    {
+                        var firstErr = _compiled.Diagnostics.First(d => d.Severity == "error");
+                        <button type="button" class="cd-compile-focus-btn" @onclick="@(() => FocusDiagnosticAsync(firstErr))">
+                            ISSUE: @firstErr.Code.ToUpperInvariant() · CLICK TO FOCUS
+                        </button>
+                    }
+                    else if (_compiled.HasWarnings)
+                    {
+                        var firstWarn = _compiled.Diagnostics.First();
+                        <button type="button" class="cd-compile-focus-btn" @onclick="@(() => FocusDiagnosticAsync(firstWarn))">
+                            TIGHT APEX · @($"{_compiled.LengthMeters:N0} m") · CLICK TO FOCUS
+                        </button>
+                    }
+                    else
+                    {
+                        <span>VALID · @($"{_compiled.LengthMeters:N0} m") · @_compiled.EstimatedCornerCount TURNS · MIN R @($"{_compiled.MinCornerRadiusMeters:0} m")</span>
+                    }
+                </div>
+            }
+
+            @if (_mode is WorkspaceMode.HotlapLab or WorkspaceMode.RaceMode)
+            {
+                <TimingTowerOverlay IsRaceMode="@(_mode == WorkspaceMode.RaceMode)"
+                                    ProgramMode="_hotlapProgramMode"
+                                    TargetLaps="@(_mode == WorkspaceMode.RaceMode ? _raceTargetLaps : _hotlapTargetLaps)"
+                                    PlaybackRate="_playbackRate"
+                                    Snapshot="_simSnapshot"
+                                    PredictedSectors="@_racingLineComparison?.MinimumTime.SectorTimesSeconds"
+                                    SavedSessions="_sessionLogs"
+                                    FollowCamera="_followCamera"
+                                    AudioEnabled="_audioEnabled"
+                                    AudioVolume="_audioVolume"
+                                    OnToggleFollowCamera="@(() => HandleFollowCameraChangedAsync(!_followCamera))"
+                                    OnToggleAudio="ToggleAudioAsync"
+                                    OnAudioVolumeChanged="HandleAudioVolumeChangedAsync"
+                                    OnPlaybackRateChanged="HandlePlaybackRateChangedAsync"
+                                    OnFocusCar="HandleSelectFollowCarAsync"
+                                    OnSaveCurrentSession="SaveCurrentSessionLogAsync"
+                                    OnExportCurrentSession="ExportCurrentSessionLogAsync"
+                                    OnExportSavedSession="ExportSavedSessionLogAsync"
+                                    OnDeleteSavedSession="DeleteSavedSessionLogAsync" />
+            }
+
+            <DesignToolRail Mode="_mode"
+                            ActiveTool="@_activeTool"
+                            ShowRacingLine="_showDesignRacingLine"
+                            ShowCurvatureComb="_showCurvatureComb"
+                            ShowGrid="_showGrid"
+                            SnapToGrid="_snapToGrid"
+                            ActiveObjective="_lineObjective"
+                            OnSelectTool="SetToolAsync"
+                            OnSelectObjective="HandleLineObjectiveChangedAsync"
+                            OnToggleRacingLine="ToggleDesignRacingLineAsync"
+                            OnToggleCurvatureComb="ToggleCurvatureCombAsync"
+                            OnToggleGrid="ToggleGridAsync"
+                            OnToggleSnap="ToggleSnapAsync" />
+
+            @if (_mode == WorkspaceMode.Design)
+            {
+                <DesignInspector ActiveTool="@_activeTool"
+                                 Draft="_draft"
+                                 Compiled="_compiled"
+                                 SelectedNodeId="_selectedNodeId"
+                                 PaintMaterial="_paintMaterial"
+                                 PaintWidthMeters="_paintWidthMeters"
+                                 OnPaintMaterialChanged="HandlePaintMaterialChanged"
+                                 OnPaintWidthChanged="@(w => _paintWidthMeters = w)"
+                                 OnSuggestApexKerbs="HandleSuggestApexKerbsAsync"
+                                 OnToggleStripLock="HandleToggleStripLockAsync"
+                                 OnDeleteStrip="HandleDeleteStripAsync"
+                                 OnGeneratePit="HandleGeneratePitAsync"
+                                 OnUpdatePitSettings="HandleUpdatePitSettingsAsync"
+                                 OnRemovePit="HandleRemovePitAsync"
+                                 PlaceSpeedTrap="_placeSpeedTrap"
+                                 NextMarkerName="@_nextMarkerName"
+                                 OnSectorsChanged="HandleSectorsChangedAsync"
+                                 OnPlaceModeChanged="@(v => _placeSpeedTrap = v)"
+                                 OnNextMarkerNameChanged="@(v => _nextMarkerName = v)"
+                                 OnDeleteCorner="HandleDeleteCornerAsync"
+                                 OnDeleteTrap="HandleDeleteTrapAsync"
+                                 SceneryAssets="_sceneryAssets"
+                                 SelectedSceneryAssetId="@_selectedSceneryAssetId"
+                                 SelectedSceneryId="_selectedSceneryId"
+                                 SceneryScale="_sceneryScale"
+                                 SceneryAutoAlign="_sceneryAutoAlign"
+                                 OnSelectSceneryAsset="HandleSelectSceneryAssetAsync"
+                                 OnSceneryScaleChanged="HandleSceneryScaleChangedAsync"
+                                 OnSceneryAutoAlignChanged="HandleSceneryAutoAlignChangedAsync"
+                                 OnDeleteScenery="HandleDeleteSceneryAsync"
+                                 OnClearScenery="HandleClearSceneryAsync"
+                                 OnNodeGeometryChanged="HandleNodeGeometryChangedAsync"
+                                 OnResetHandlesClicked="HandleResetHandlesAsync"
+                                 OnDeleteNodeClicked="HandleDeleteNodeAsync"
+                                 OnSettingsChanged="HandleSettingsChangedAsync"
+                                 OnAutoBuildChanged="HandleAutoBuildChangedAsync"
+                                 OnDiagnosticClicked="FocusDiagnosticAsync" />
+            }
+            else if (_mode == WorkspaceMode.HotlapLab)
+            {
+                <HotlapInspector Vehicles="_vehicles"
+                                 SelectedVehicleId="@_selectedVehicleId"
+                                 Drivers="_drivers"
+                                 SelectedDriverId="@_selectedDriverId"
+                                 ProgramMode="_hotlapProgramMode"
+                                 TargetLaps="_hotlapTargetLaps"
+                                 Strategy="_driverStrategy"
+                                 Objective="_lineObjective"
+                                 Comparison="_racingLineComparison"
+                                 SurfaceCondition="_surfaceCondition"
+                                 AutoLearn="_autoLearn"
+                                 ShowLearnedOverlay="_showLearnedOverlay"
+                                 ActiveLearnedProfile="ActiveLearnedProfile"
+                                 ValidatedPassingArcCount="ActivePassingArcCount"
+                                 ShowComparisonLine="_showComparisonLine"
+                                 ShowMarkers="_showRacingMarkers"
+                                 TrackLengthMeters="@(_compiled?.LengthMeters ?? 0)"
+                                 PlaybackRate="_playbackRate"
+                                 FollowCamera="_followCamera"
+                                 LiveSnapshot="_simSnapshot"
+                                 OnVehicleSelected="HandleHotlapVehicleChangedAsync"
+                                 OnDriverSelected="HandleDriverSelectedAsync"
+                                 OnCreateDriver="HandleCreateDriverAsync"
+                                 OnDeleteDriver="HandleDeleteDriverAsync"
+                                 OnProgramModeChanged="HandleHotlapProgramChangedAsync"
+                                 OnTargetLapsChanged="HandleHotlapTargetLapsChangedAsync"
+                                 OnStrategyChanged="HandleStrategyChangedAsync"
+                                 OnObjectiveChanged="HandleLineObjectiveChangedAsync"
+                                 OnSurfaceConditionChanged="HandleSurfaceConditionChangedAsync"
+                                 OnAutoLearnChanged="HandleAutoLearnChangedAsync"
+                                 OnShowLearnedOverlayChanged="HandleShowLearnedOverlayChangedAsync"
+                                 OnResetLearned="HandleResetLearnedAsync"
+                                 OnShowComparisonChanged="HandleShowComparisonChangedAsync"
+                                 OnShowMarkersChanged="HandleShowRacingMarkersChangedAsync"
+                                 OnStartHotlap="StartHotlapSessionAsync"
+                                 OnTogglePlayPause="ToggleSimPlayPauseAsync"
+                                 OnStepTick="StepSimSingleTickAsync"
+                                 OnPlaybackRateChanged="HandlePlaybackRateChangedAsync"
+                                 OnFollowCameraChanged="HandleFollowCameraChangedAsync" />
+            }
+            else
+            {
+                <RaceModeInspector PresetId="@_racePresetId"
+                                   CarCount="_raceCarCount"
+                                   TargetLaps="_raceTargetLaps"
+                                   RollingStart="_raceRollingStart"
+                                   SurfaceCondition="_surfaceCondition"
+                                   AutoLearn="_autoLearn"
+                                   PlaybackRate="_playbackRate"
+                                   FollowCamera="_followCamera"
+                                   Snapshot="_simSnapshot"
+                                   OnPresetChanged="@(v => _racePresetId = v)"
+                                   OnCarCountChanged="@(v => _raceCarCount = v)"
+                                   OnTargetLapsChanged="@(v => _raceTargetLaps = v)"
+                                   OnRollingStartChanged="@(v => _raceRollingStart = v)"
+                                   OnSurfaceConditionChanged="HandleSurfaceConditionChangedAsync"
+                                   OnAutoLearnChanged="HandleAutoLearnChangedAsync"
+                                   OnStartRace="StartRaceSessionAsync"
+                                   OnTogglePlayPause="ToggleSimPlayPauseAsync"
+                                   OnPlaybackRateChanged="HandlePlaybackRateChangedAsync"
+                                   OnFollowCameraChanged="HandleFollowCameraChangedAsync"
+                                   OnSelectFollowCar="HandleSelectFollowCarAsync" />
+            }
+
+            <StageBottomBar Mode="_mode"
+                            CanUndo="_history.CanUndo"
+                            CanRedo="_history.CanRedo"
+                            CursorX="_cursorX"
+                            CursorY="_cursorY"
+                            OnUndo="UndoAsync"
+                            OnRedo="RedoAsync"
+                            OnZoom="@(f => Renderer.ZoomByAsync(f))"
+                            OnFitTrack="@(() => Renderer.FitTrackAsync())"
+                            OnBackToPaddock="@(() => SelectModeAsync(WorkspaceMode.Paddock))" />
+        </main>
+    }
+</div>
+
+@code {
+    private WorkspaceMode _mode = WorkspaceMode.Paddock;
+    private string _activeTool = "Select";
+
+    private AppearanceViewModel? _appearance;
+    private IReadOnlyList<ListCircuitLibrary.CircuitCardViewModel> _library = [];
+    private IReadOnlyList<VehicleProfileDescriptor> _vehicles = [];
+    private IReadOnlyList<ListAssetCatalog.SceneryAssetViewModel> _sceneryAssets = [];
+    private string _selectedVehicleId = "openwheel-formula";
+    private string _selectedVehicleName = "Apex Formula";
+
+    private TrackDraft? _draft;
+    private CompiledTrack? _compiled;
+    private Guid? _selectedNodeId;
+    private Guid? _selectedSceneryId;
+    private readonly TrackDraftHistory _history = new();
+    private bool _isDirty;
+    private bool _canvasMounted;
+    private bool _pendingMount;
+    private bool _pendingFit;
+
+    // M2 tool states
+    private SurfaceMaterial _paintMaterial = SurfaceMaterial.Kerb;
+    private double _paintWidthMeters = 1.1;
+    private bool _placeSpeedTrap;
+    private string _nextMarkerName = string.Empty;
+    private string? _selectedSceneryAssetId;
+    private double _sceneryScale = 1.0;
+    private bool _sceneryAutoAlign = true;
+
+    private bool _showGrid = true;
+    private bool _showCurvatureComb;
+    private bool _snapToGrid;
+    private bool _showDesignRacingLine = true;
+    private DriverStrategy _driverStrategy = DriverStrategy.Push;
+    private RacingLineObjective _lineObjective = RacingLineObjective.MinimumTime;
+    private TrackSurfaceCondition _surfaceCondition = TrackSurfaceCondition.Dry;
+    private bool _autoLearn = true;
+    private bool _showLearnedOverlay = true;
+    private IReadOnlyList<LearnedTrajectoryProfile> _learnedProfiles = [];
+    private bool _showComparisonLine = true;
+    private bool _showRacingMarkers = true;
+    private RacingLineComparison? _racingLineComparison;
+
+    // M4 & M5 120 Hz simulation loop state + Hotlap program & SQLite session logs
+    private SimulationSessionSnapshot? _simSnapshot;
+    private double _playbackRate = 1.0;
+    private bool _followCamera;
+    private bool _audioEnabled = true;
+    private double _audioVolume = 0.55;
+    private HotlapProgramMode _hotlapProgramMode = HotlapProgramMode.QualifyingPush;
+    private int _hotlapTargetLaps = 3;
+    private Guid _activeSessionLogId = Guid.NewGuid();
+    private DateTimeOffset _activeSessionStartedUtc = DateTimeOffset.UtcNow;
+    private bool _activeSessionAutoSaved;
+    private IReadOnlyList<SessionLogRecord> _sessionLogs = [];
+    private IReadOnlyList<SessionLogRecord> _allLapRecords = [];
+    private IReadOnlyList<DriverProfile> _drivers = DriverProfileCatalog.BuiltIn;
+    private string _selectedDriverId = DriverProfileCatalog.PredictableId;
+    private string _racePresetId = "formula";
+    private int _raceCarCount = 6;
+    private int _raceTargetLaps = 5;
+    private bool _raceRollingStart = true;
+    private CancellationTokenSource? _simLoopCts;
+    private double _cursorX;
+    private double _cursorY;
+    private string? _toastMessage;
+
+    private string AccentStyleVariables => _appearance is null
+        ? string.Empty
+        : $"--cd-red: {_appearance.ActiveAccent.AccentHex}; --cd-red-hover: {_appearance.ActiveAccent.HoverHex};";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Renderer.NodeSelected += OnCanvasNodeSelected;
+        Renderer.NodeMoved += OnCanvasNodeMoved;
+        Renderer.HandleMoved += OnCanvasHandleMoved;
+        Renderer.NodeInserted += OnCanvasNodeInserted;
+        Renderer.SurfaceStripPainted += OnCanvasSurfaceStripPainted;
+        Renderer.PitNodeMoved += OnCanvasPitNodeMoved;
+        Renderer.TrackStationClicked += OnCanvasTrackStationClicked;
+        Renderer.SceneryPlaced += OnCanvasSceneryPlaced;
+        Renderer.SceneryMoved += OnCanvasSceneryMoved;
+        Renderer.ScenerySelected += OnCanvasScenerySelected;
+        Renderer.CursorMoved += OnCanvasCursorMoved;
+        Renderer.ShortcutPressed += OnShortcutPressed;
+        Renderer.FollowCamUnlocked += OnCanvasFollowCamUnlocked;
+
+        _appearance = await Mediator.Send(new GetAppearancePreferences.Query());
+        _sceneryAssets = await Mediator.Send(new ListAssetCatalog.Query());
+        _selectedSceneryAssetId = _sceneryAssets.FirstOrDefault()?.Id;
+
+        await RefreshVehiclesAsync();
+        await RefreshDriversAsync();
+        await RefreshLibraryAsync();
+        await RefreshAllLapRecordsAsync();
+
+        if (_library.Count > 0)
+        {
+            var opened = await Mediator.Send(new OpenCircuit.Query(_library[0].Id));
+            if (opened.IsSuccess)
+            {
+                _draft = opened.Value!.Draft;
+                _compiled = opened.Value.Compiled;
+                await RefreshSessionLogsAsync();
+                await RefreshLearnedTrajectoriesAsync();
+            }
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_pendingMount && _mode != WorkspaceMode.Paddock)
+        {
+            _pendingMount = false;
+            await Renderer.MountAsync("cd-canvas-host");
+            _canvasMounted = true;
+            await Renderer.RegisterAssetsAsync(_sceneryAssets);
+            await Renderer.SetAudioConfigAsync(_audioEnabled, _audioVolume);
+            await PushRendererOptionsAsync();
+            await Renderer.SetToolAsync(_activeTool);
+            if (_compiled is not null)
+            {
+                await Renderer.SetCompiledTrackAsync(_compiled, fitToTrack: _pendingFit);
+                _pendingFit = false;
+                await RecomputeRacingLineIfVisibleAsync();
+            }
+        }
+    }
+
+    private async Task RefreshLibraryAsync() =>
+        _library = await Mediator.Send(new ListCircuitLibrary.Query(_isDirty ? _draft : null));
+
+    private async Task RefreshVehiclesAsync()
+    {
+        _vehicles = await Mediator.Send(new ListVehicleProfiles.Query());
+        if (_vehicles.Count > 0 && _vehicles.All(v => v.Profile.Id != _selectedVehicleId))
+        {
+            _selectedVehicleId = _vehicles[0].Profile.Id;
+            _selectedVehicleName = _vehicles[0].Profile.Name;
+        }
+    }
+
+    private async Task HandleSelectAccentAsync(string presetId)
+    {
+        var result = await Mediator.Send(new SetThemeAccent.Command(presetId));
+        if (result.IsSuccess)
+        {
+            _appearance = result.Value;
+            ShowToast($"Theme accent switched to {result.Value!.ActiveAccent.Name}.");
+        }
+    }
+
+    private async Task HandleLiveryChangedAsync((string ProfileId, string PrimaryHex, string SecondaryHex) change)
+    {
+        var result = await Mediator.Send(new SetVehicleLivery.Command(change.ProfileId, change.PrimaryHex, change.SecondaryHex));
+        if (result.IsSuccess) await RefreshVehiclesAsync();
+    }
+
+    private async Task HandleLiveryResetAsync(string profileId)
+    {
+        await Mediator.Send(new ResetVehicleLivery.Command(profileId));
+        await RefreshVehiclesAsync();
+    }
+
+    private void SelectVehicle(VehicleProfileDescriptor car)
+    {
+        _selectedVehicleId = car.Profile.Id;
+        _selectedVehicleName = car.Profile.Name;
+    }
+
+    private async Task SelectModeAsync(WorkspaceMode nextMode)
+    {
+        if (_mode == nextMode) return;
+        var wasCanvas = _mode != WorkspaceMode.Paddock;
+        var willBeCanvas = nextMode != WorkspaceMode.Paddock;
+
+        if (wasCanvas && !willBeCanvas && _canvasMounted)
+        {
+            await StopSimulationAsync(clearCanvas: false);
+            await Renderer.UnmountAsync();
+            _canvasMounted = false;
+            await RefreshLibraryAsync();
+            await RefreshAllLapRecordsAsync();
+        }
+        else if (nextMode == WorkspaceMode.Design || (nextMode == WorkspaceMode.HotlapLab && _simSnapshot is { IsRaceMode: true }) || (nextMode == WorkspaceMode.RaceMode && _simSnapshot is { IsRaceMode: false }))
+        {
+            await StopSimulationAsync(clearCanvas: true);
+        }
+
+        _mode = nextMode;
+
+        if (!wasCanvas && willBeCanvas)
+        {
+            _pendingMount = true;
+            _pendingFit = true;
+        }
+        else if (wasCanvas && willBeCanvas && _canvasMounted)
+        {
+            await PushRendererOptionsAsync();
+            await RecomputeRacingLineIfVisibleAsync();
+            if (nextMode == WorkspaceMode.HotlapLab)
+                await RefreshSessionLogsAsync();
+        }
+    }
+
+    private Task HandleOpenCircuitAsync((Guid Id, WorkspaceMode Mode) target) =>
+        OpenCircuitAsync(target.Id, target.Mode);
+
+    private async Task OpenCircuitAsync(Guid id, WorkspaceMode targetMode)
+    {
+        // Preserve active in-memory unsaved edits if the user clicks back into the same edited circuit!
+        if (_draft is not null && _draft.Id == id && _isDirty && _compiled is not null)
+        {
+            if (_mode == WorkspaceMode.Paddock)
+            {
+                _mode = targetMode;
+                _pendingMount = true;
+                _pendingFit = true;
+            }
+            else
+            {
+                _mode = targetMode;
+                await PushRendererOptionsAsync();
+                await Renderer.SetCompiledTrackAsync(_compiled, fitToTrack: true);
+                await RecomputeRacingLineIfVisibleAsync();
+            }
+            return;
+        }
+
+        var opened = await Mediator.Send(new OpenCircuit.Query(id));
+        if (opened.IsFailure) { ShowToast(opened.ErrorMessage ?? "Could not open circuit."); return; }
+
+        _draft = opened.Value!.Draft;
+        _compiled = opened.Value.Compiled;
+        _racingLineComparison = null;
+        _selectedNodeId = null;
+        _selectedSceneryId = null;
+        _history.Clear();
+        _isDirty = false;
+        await RefreshSessionLogsAsync();
+
+        if (_mode == WorkspaceMode.Paddock)
+        {
+            _mode = targetMode;
+            _pendingMount = true;
+            _pendingFit = true;
+        }
+        else
+        {
+            _mode = targetMode;
+            await PushRendererOptionsAsync();
+            await Renderer.SetCompiledTrackAsync(_compiled, fitToTrack: true);
+            await RecomputeRacingLineIfVisibleAsync();
+        }
+    }
+
+    private async Task CreateNewCircuitAsync()
+    {
+        var created = await Mediator.Send(new CreateNewCircuit.Command($"Custom Circuit {DateTime.Now:HHmm}"));
+        if (created.IsFailure) { ShowToast(created.ErrorMessage ?? "Could not create circuit."); return; }
+
+        _draft = created.Value!.Draft;
+        _compiled = created.Value.Compiled;
+        _selectedNodeId = _draft.Nodes[0].Id;
+        _selectedSceneryId = null;
+        _history.Clear();
+        _isDirty = true;
+
+        if (_mode == WorkspaceMode.Paddock)
+        {
+            _mode = WorkspaceMode.Design;
+            _pendingMount = true;
+            _pendingFit = true;
+        }
+        else
+        {
+            _mode = WorkspaceMode.Design;
+            await PushRendererOptionsAsync();
+            await Renderer.SetCompiledTrackAsync(_compiled, fitToTrack: true);
+            await Renderer.SetSelectedNodeAsync(_selectedNodeId);
+        }
+    }
+
+    private async Task SaveActiveDraftAsync()
+    {
+        if (_draft is null) return;
+        var saved = await Mediator.Send(new SaveTrackDraft.Command(_draft));
+        if (saved.IsFailure) { ShowToast(saved.ErrorMessage ?? "Save failed."); return; }
+
+        _isDirty = false;
+        await RefreshLibraryAsync();
+        ShowToast($"Saved \"{_draft.Name}\" (Rev {saved.Value}) to SQLite.");
+    }
+
+    private async Task ApplyEditResultAsync(Core.Shared.Result<EditTrackDraft.EditResult> result, TrackDraft snapshotBefore, bool selectNode = false)
+    {
+        if (result.IsFailure) { ShowToast(result.ErrorMessage ?? "Edit rejected by domain rules."); return; }
+
+        _history.PushSnapshot(snapshotBefore);
+        _draft = result.Value!.Draft;
+        _compiled = result.Value.Compiled;
+        _racingLineComparison = null;
+        if (selectNode && result.Value.AffectedNodeId.HasValue)
+            _selectedNodeId = result.Value.AffectedNodeId;
+        _isDirty = true;
+
+        await Renderer.SetCompiledTrackAsync(_compiled, fitToTrack: false);
+        await Renderer.SetSelectedNodeAsync(_selectedNodeId);
+        await Renderer.SetSelectedSceneryAsync(_selectedSceneryId);
+        await RecomputeRacingLineIfVisibleAsync();
+    }
+
+    private async Task UndoAsync()
+    {
+        if (_draft is null) return;
+        var prev = _history.Undo(_draft);
+        if (prev is null) return;
+
+        var compiled = await Mediator.Send(new CompileTrack.Command(prev));
+        if (compiled.IsFailure) return;
+
+        _draft = prev;
+        _compiled = compiled.Value!;
+        _racingLineComparison = null;
+        if (_selectedNodeId.HasValue && _draft.Nodes.All(n => n.Id != _selectedNodeId.Value)) _selectedNodeId = null;
+        if (_selectedSceneryId.HasValue && _draft.Scenery.All(s => s.Id != _selectedSceneryId.Value)) _selectedSceneryId = null;
+        _isDirty = true;
+        await Renderer.SetCompiledTrackAsync(_compiled, fitToTrack: false);
+        await Renderer.SetSelectedNodeAsync(_selectedNodeId);
+        await Renderer.SetSelectedSceneryAsync(_selectedSceneryId);
+        await RecomputeRacingLineIfVisibleAsync();
+    }
+
+    private async Task RedoAsync()
+    {
+        if (_draft is null) return;
+        var next = _history.Redo(_draft);
+        if (next is null) return;
+
+        var compiled = await Mediator.Send(new CompileTrack.Command(next));
+        if (compiled.IsFailure) return;
+
+        _draft = next;
+        _compiled = compiled.Value!;
+        _racingLineComparison = null;
+        _isDirty = true;
+        await Renderer.SetCompiledTrackAsync(_compiled, fitToTrack: false);
+        await RecomputeRacingLineIfVisibleAsync();
+    }
+
+    // --- Canvas event handlers ---
+    private void OnCanvasNodeSelected(Guid? id) => _ = InvokeAsync(() => { _selectedNodeId = id; _selectedSceneryId = null; StateHasChanged(); });
+    private void OnCanvasScenerySelected(Guid? id) => _ = InvokeAsync(() => { _selectedSceneryId = id; _selectedNodeId = null; StateHasChanged(); });
+    private void OnCanvasCursorMoved(double x, double y) => _ = InvokeAsync(() => { _cursorX = x; _cursorY = y; StateHasChanged(); });
+
+    private void OnCanvasFollowCamUnlocked() => _ = InvokeAsync(() =>
+    {
+        if (!_followCamera) return;
+        _followCamera = false;
+        StateHasChanged();
+    });
+
+    private void OnCanvasNodeMoved(Guid nodeId, double x, double y) => _ = InvokeAsync(async () =>
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        await ApplyEditResultAsync(await Mediator.Send(new EditTrackDraft.MoveNodeCommand(_draft, nodeId, new Vec2(x, y))), before, selectNode: true);
+        StateHasChanged();
+    });
+
+    private void OnCanvasHandleMoved(Guid nodeId, double inX, double inY, double outX, double outY, bool symmetric) => _ = InvokeAsync(async () =>
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        await ApplyEditResultAsync(await Mediator.Send(new EditTrackDraft.UpdateNodeHandlesCommand(_draft, nodeId, new Vec2(inX, inY), new Vec2(outX, outY), symmetric)), before, selectNode: true);
+        StateHasChanged();
+    });
+
+    private void OnCanvasNodeInserted(int afterIndex, double x, double y) => _ = InvokeAsync(async () =>
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        await ApplyEditResultAsync(await Mediator.Send(new EditTrackDraft.InsertNodeCommand(_draft, afterIndex, new Vec2(x, y))), before, selectNode: true);
+        StateHasChanged();
+    });
+
+    private void OnCanvasSurfaceStripPainted(TrackSide side, double startFrac, double endFrac) => _ = InvokeAsync(async () =>
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        await ApplyEditResultAsync(await Mediator.Send(new EditTrackFurnishings.AddSurfaceStripCommand(_draft, _paintMaterial, side, startFrac, endFrac, _paintWidthMeters)), before);
+        StateHasChanged();
+    });
+
+    private void OnCanvasPitNodeMoved(int index, double x, double y) => _ = InvokeAsync(async () =>
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        await ApplyEditResultAsync(await Mediator.Send(new EditTrackPitLane.MoveNodeCommand(_draft, index, new Vec2(x, y))), before);
+        StateHasChanged();
+    });
+
+    private void OnCanvasTrackStationClicked(double activeFraction) => _ = InvokeAsync(async () =>
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        var res = _placeSpeedTrap
+            ? await Mediator.Send(new EditTrackFurnishings.AddSpeedTrapCommand(_draft, _nextMarkerName, activeFraction))
+            : await Mediator.Send(new EditTrackFurnishings.AddCornerLabelCommand(_draft, _nextMarkerName, activeFraction));
+        _nextMarkerName = string.Empty;
+        await ApplyEditResultAsync(res, before);
+        StateHasChanged();
+    });
+
+    private void OnCanvasSceneryPlaced(string assetId, double x, double y, double rotationRad, double scale) => _ = InvokeAsync(async () =>
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        var res = await Mediator.Send(new EditTrackScenery.AddItemCommand(_draft, assetId, new Vec2(x, y), rotationRad, scale));
+        if (res.IsSuccess) _selectedSceneryId = res.Value!.AffectedNodeId;
+        await ApplyEditResultAsync(res, before);
+        StateHasChanged();
+    });
+
+    private void OnCanvasSceneryMoved(Guid itemId, double x, double y) => _ = InvokeAsync(async () =>
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        await ApplyEditResultAsync(await Mediator.Send(new EditTrackScenery.UpdateItemCommand(_draft, itemId, new Vec2(x, y))), before);
+        StateHasChanged();
+    });
+
+    private void OnShortcutPressed(string action) => _ = InvokeAsync(async () =>
+    {
+        switch (action)
+        {
+            case "undo": await UndoAsync(); break;
+            case "redo": await RedoAsync(); break;
+            case "save": await SaveActiveDraftAsync(); break;
+            case "fit": await Renderer.FitTrackAsync(); break;
+            case "tool-select": await SetToolAsync("Select"); break;
+            case "tool-draw": await SetToolAsync("DrawSpline"); break;
+            case "tool-tangent": await SetToolAsync("Tangent"); break;
+            case "tool-kerb": await SetToolAsync("KerbPaint"); break;
+            case "tool-pit": await SetToolAsync("PitLane"); break;
+            case "tool-markers": await SetToolAsync("Markers"); break;
+            case "tool-scenery": await SetToolAsync("Scenery"); break;
+            case "toggle-comb": await ToggleCurvatureCombAsync(); break;
+            case "toggle-grid": await ToggleGridAsync(); break;
+            case "toggle-racing-line": await ToggleDesignRacingLineAsync(); break;
+            case "mode-paddock": await SelectModeAsync(WorkspaceMode.Paddock); break;
+            case "mode-design": await SelectModeAsync(WorkspaceMode.Design); break;
+            case "mode-hotlap": await SelectModeAsync(WorkspaceMode.HotlapLab); break;
+            case "mode-race": await SelectModeAsync(WorkspaceMode.RaceMode); break;
+            case "delete-node":
+                if (_mode == WorkspaceMode.Design && _selectedSceneryId.HasValue)
+                    await HandleDeleteSceneryAsync(_selectedSceneryId.Value);
+                else if (_mode == WorkspaceMode.Design && _selectedNodeId.HasValue)
+                    await HandleDeleteNodeAsync(_selectedNodeId.Value);
+                break;
+            case "deselect":
+                _selectedNodeId = null;
+                _selectedSceneryId = null;
+                await Renderer.SetSelectedNodeAsync(null);
+                await Renderer.SetSelectedSceneryAsync(null);
+                break;
+        }
+        StateHasChanged();
+    });
+
+    // --- Inspector action callbacks ---
+    private void HandlePaintMaterialChanged(SurfaceMaterial mat)
+    {
+        _paintMaterial = mat;
+        _paintWidthMeters = mat == SurfaceMaterial.Kerb ? 1.1 : mat == SurfaceMaterial.Gravel ? 6.0 : 4.5;
+    }
+
+    private async Task HandleSuggestApexKerbsAsync()
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        await ApplyEditResultAsync(await Mediator.Send(new EditTrackFurnishings.SuggestApexKerbsCommand(_draft)), before);
+        ShowToast("Suggested apex & exit kerbs added (locked user strips preserved).");
+    }
+
+    private async Task HandleToggleStripLockAsync(Guid id)
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        await ApplyEditResultAsync(await Mediator.Send(new EditTrackFurnishings.ToggleSurfaceStripLockCommand(_draft, id)), before);
+    }
+
+    private async Task HandleDeleteStripAsync(Guid id)
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        await ApplyEditResultAsync(await Mediator.Send(new EditTrackFurnishings.RemoveSurfaceStripCommand(_draft, id)), before);
+    }
+
+    private async Task HandleGeneratePitAsync(TrackSide side)
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        await ApplyEditResultAsync(await Mediator.Send(new EditTrackPitLane.GenerateCommand(_draft, side)), before);
+        ShowToast($"Generated FIA-spaced pit lane on {side} side.");
+    }
+
+    private async Task HandleUpdatePitSettingsAsync((double WidthMeters, double SpeedLimitMps) p)
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        await ApplyEditResultAsync(await Mediator.Send(new EditTrackPitLane.UpdateSettingsCommand(_draft, p.WidthMeters, p.SpeedLimitMps)), before);
+    }
+
+    private async Task HandleRemovePitAsync()
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        await ApplyEditResultAsync(await Mediator.Send(new EditTrackPitLane.RemoveCommand(_draft)), before);
+    }
+
+    private async Task HandleSectorsChangedAsync((double S1, double S2) s)
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        await ApplyEditResultAsync(await Mediator.Send(new EditTrackFurnishings.SetSectorsCommand(_draft, s.S1, s.S2)), before);
+    }
+
+    private async Task HandleDeleteCornerAsync(Guid id)
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        await ApplyEditResultAsync(await Mediator.Send(new EditTrackFurnishings.RemoveCornerLabelCommand(_draft, id)), before);
+    }
+
+    private async Task HandleDeleteTrapAsync(Guid id)
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        await ApplyEditResultAsync(await Mediator.Send(new EditTrackFurnishings.RemoveSpeedTrapCommand(_draft, id)), before);
+    }
+
+    private async Task HandleSelectSceneryAssetAsync(string assetId)
+    {
+        _selectedSceneryAssetId = assetId;
+        await PushRendererOptionsAsync();
+    }
+
+    private async Task HandleSceneryScaleChangedAsync(double scale)
+    {
+        _sceneryScale = scale;
+        await PushRendererOptionsAsync();
+    }
+
+    private async Task HandleSceneryAutoAlignChangedAsync(bool autoAlign)
+    {
+        _sceneryAutoAlign = autoAlign;
+        await PushRendererOptionsAsync();
+    }
+
+    private async Task HandleDeleteSceneryAsync(Guid id)
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        _selectedSceneryId = null;
+        await ApplyEditResultAsync(await Mediator.Send(new EditTrackScenery.RemoveItemCommand(_draft, id)), before);
+    }
+
+    private async Task HandleClearSceneryAsync()
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        _selectedSceneryId = null;
+        await ApplyEditResultAsync(await Mediator.Send(new EditTrackScenery.ClearAllCommand(_draft)), before);
+    }
+
+    private async Task HandleNodeGeometryChangedAsync((Guid NodeId, double? Width, double Crossfall) change)
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        await ApplyEditResultAsync(await Mediator.Send(new EditTrackDraft.SetNodeGeometryCommand(_draft, change.NodeId, change.Width, change.Crossfall)), before, selectNode: true);
+    }
+
+    private async Task HandleResetHandlesAsync(Guid nodeId)
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        await ApplyEditResultAsync(await Mediator.Send(new EditTrackDraft.ResetNodeHandlesCommand(_draft, nodeId)), before, selectNode: true);
+    }
+
+    private async Task HandleDeleteNodeAsync(Guid nodeId)
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        var res = await Mediator.Send(new EditTrackDraft.RemoveNodeCommand(_draft, nodeId));
+        if (res.IsSuccess) _selectedNodeId = null;
+        await ApplyEditResultAsync(res, before);
+    }
+
+    private async Task HandleSettingsChangedAsync((string Name, double DefaultWidth, TravelDirection Direction, BankingMode BankingMode) s)
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        await ApplyEditResultAsync(await Mediator.Send(new EditTrackDraft.UpdateSettingsCommand(_draft, s.Name, s.DefaultWidth, s.Direction, s.BankingMode)), before);
+    }
+
+    private async Task HandleAutoBuildChangedAsync((bool AutoKerbs, bool AutoGravel, bool AutoPitLane, bool AutoScenery) a)
+    {
+        if (_draft is null) return;
+        var before = TrackDraftHistory.DeepClone(_draft);
+        await ApplyEditResultAsync(await Mediator.Send(new EditTrackFurnishings.SetAutoBuildCommand(_draft, a.AutoKerbs, a.AutoGravel, a.AutoPitLane, a.AutoScenery)), before);
+    }
+
+    private async Task FocusDiagnosticAsync(TrackDiagnostic diag)
+    {
+        if (diag.LocationMeters is Vec2 loc) await Renderer.FocusPointAsync(loc.X, loc.Y, pixelsPerMeter: 4.2);
+    }
+
+    private async Task SetToolAsync(string tool)
+    {
+        _activeTool = tool;
+        await Renderer.SetToolAsync(tool);
+        await PushRendererOptionsAsync();
+    }
+
+    private async Task ToggleCurvatureCombAsync() { _showCurvatureComb = !_showCurvatureComb; await PushRendererOptionsAsync(); }
+    private async Task ToggleGridAsync() { _showGrid = !_showGrid; await PushRendererOptionsAsync(); }
+    private async Task ToggleSnapAsync() { _snapToGrid = !_snapToGrid; await PushRendererOptionsAsync(); }
+
+    private async Task ToggleDesignRacingLineAsync()
+    {
+        _showDesignRacingLine = !_showDesignRacingLine;
+        await PushRendererOptionsAsync();
+        await RecomputeRacingLineIfVisibleAsync();
+    }
+
+    private async Task HandleHotlapVehicleChangedAsync(string vehicleId)
+    {
+        var match = _vehicles.FirstOrDefault(v => string.Equals(v.Profile.Id, vehicleId, StringComparison.OrdinalIgnoreCase));
+        if (match is null) return;
+        _selectedVehicleId = match.Profile.Id;
+        _selectedVehicleName = match.Profile.Name;
+        _racingLineComparison = null;
+        await RecomputeRacingLineIfVisibleAsync();
+    }
+
+    private async Task HandleStrategyChangedAsync(DriverStrategy strategy)
+    {
+        _driverStrategy = strategy;
+        _racingLineComparison = null;
+        await RecomputeRacingLineIfVisibleAsync();
+        ApplyLiveHotlapModeUpdate();
+    }
+
+    private async Task HandleLineObjectiveChangedAsync(RacingLineObjective objective)
+    {
+        _lineObjective = objective;
+        await PushRacingLineToRendererAsync();
+        ApplyLiveHotlapModeUpdate();
+    }
+
+    private async Task HandleShowComparisonChangedAsync(bool show)
+    {
+        _showComparisonLine = show;
+        await PushRacingLineToRendererAsync();
+    }
+
+    private async Task HandleShowRacingMarkersChangedAsync(bool show)
+    {
+        _showRacingMarkers = show;
+        await PushRendererOptionsAsync();
+    }
+
+    // --- M4 & M5 Live 120 Hz Simulation Controls & Per-Session SQLite Logging ---
+    private async Task RefreshSessionLogsAsync()
+    {
+        if (_draft is null) { _sessionLogs = []; return; }
+        _sessionLogs = await Mediator.Send(new ListSessionLogs.Query(_draft.Id, Limit: 20));
+        await RefreshAllLapRecordsAsync();
+    }
+
+    private async Task RefreshAllLapRecordsAsync() =>
+        _allLapRecords = await Mediator.Send(new ListSessionLogs.Query(TrackDraftId: null, Limit: 25));
+
+    private async Task HandleHotlapProgramChangedAsync(HotlapProgramMode mode)
+    {
+        _hotlapProgramMode = mode;
+        (_hotlapTargetLaps, _driverStrategy) = mode switch
+        {
+            HotlapProgramMode.Reconnaissance => (2, DriverStrategy.Safe),
+            HotlapProgramMode.LongRun => (5, DriverStrategy.Balanced),
+            _ => (3, DriverStrategy.Push)
+        };
+        _racingLineComparison = null;
+        await RecomputeRacingLineIfVisibleAsync();
+        ApplyLiveHotlapModeUpdate();
+    }
+
+    private Task HandleHotlapTargetLapsChangedAsync(int laps)
+    {
+        _hotlapTargetLaps = laps;
+        ApplyLiveHotlapModeUpdate();
+        return Task.CompletedTask;
+    }
+
+    private async Task RefreshDriversAsync()
+    {
+        _drivers = await Mediator.Send(new ListDriverProfiles.Query());
+        if (_drivers.All(d => !string.Equals(d.Id, _selectedDriverId, StringComparison.OrdinalIgnoreCase)))
+            _selectedDriverId = DriverProfileCatalog.PredictableId;
+    }
+
+    private DriverProfile ActiveDriverProfile =>
+        DriverProfileCatalog.Resolve(_selectedDriverId, _drivers);
+
+    private Task HandleDriverSelectedAsync(string driverId)
+    {
+        _selectedDriverId = driverId;
+        ApplyLiveHotlapModeUpdate();
+        return Task.CompletedTask;
+    }
+
+    private async Task HandleCreateDriverAsync(SaveDriverProfile.Command cmd)
+    {
+        var saved = await Mediator.Send(cmd);
+        if (saved.IsFailure) { ShowToast(saved.ErrorMessage ?? "Could not save driver."); return; }
+        await RefreshDriversAsync();
+        _selectedDriverId = saved.Value!.Id;
+        ApplyLiveHotlapModeUpdate();
+        ShowToast($"Saved custom driver \"{saved.Value.Name}\" [{saved.Value.Code}] ({saved.Value.ArchetypeLabel}).");
+    }
+
+    private async Task HandleDeleteDriverAsync(string driverId)
+    {
+        var res = await Mediator.Send(new DeleteDriverProfile.Command(driverId));
+        if (res.IsSuccess)
+        {
+            await RefreshDriversAsync();
+            ApplyLiveHotlapModeUpdate();
+            ShowToast("Custom driver profile deleted.");
+        }
+    }
+
+    private async Task RefreshLearnedTrajectoriesAsync()
+    {
+        if (_compiled is null) { _learnedProfiles = []; return; }
+        _learnedProfiles = await Mediator.Send(new ListLearnedTrajectories.Query(_compiled.GeometryHash));
+    }
+
+    private TrajectoryCircumstance ActiveHotlapCircumstance => _surfaceCondition switch
+    {
+        TrackSurfaceCondition.Damp or TrackSurfaceCondition.Wet => TrajectoryCircumstance.WetTrack,
+        _ when _hotlapProgramMode == HotlapProgramMode.LongRun => TrajectoryCircumstance.DryWornTyres,
+        _ => TrajectoryCircumstance.DryQualifying
+    };
+
+    private LearnedTrajectoryProfile? ActiveLearnedProfile =>
+        _learnedProfiles.FirstOrDefault(p =>
+            string.Equals(p.VehicleProfileId, _selectedVehicleId, StringComparison.OrdinalIgnoreCase) &&
+            p.Circumstance == ActiveHotlapCircumstance)
+        ?? _learnedProfiles.FirstOrDefault(p =>
+            string.Equals(p.VehicleProfileId, _selectedVehicleId, StringComparison.OrdinalIgnoreCase) &&
+            p.Circumstance == TrajectoryCircumstance.DryQualifying);
+
+    private int ActivePassingArcCount =>
+        _learnedProfiles.FirstOrDefault(p =>
+            string.Equals(p.VehicleProfileId, _selectedVehicleId, StringComparison.OrdinalIgnoreCase) &&
+            p.Circumstance == TrajectoryCircumstance.RaceTrafficAlternate)?.PassingArcs.Count ?? 0;
+
+    private async Task HandleSurfaceConditionChangedAsync(TrackSurfaceCondition condition)
+    {
+        _surfaceCondition = condition;
+        ApplyLiveHotlapModeUpdate();
+        await PushRacingLineToRendererAsync();
+    }
+
+    private async Task HandleAutoLearnChangedAsync(bool enabled)
+    {
+        _autoLearn = enabled;
+        ApplyLiveHotlapModeUpdate();
+        await PushRacingLineToRendererAsync();
+        ShowToast(enabled ? "Closed-loop trajectory learning enabled." : "Trajectory learning paused.");
+    }
+
+    private Task HandleShowLearnedOverlayChangedAsync(bool show)
+    {
+        _showLearnedOverlay = show;
+        return PushRacingLineToRendererAsync();
+    }
+
+    private async Task HandleResetLearnedAsync()
+    {
+        if (_compiled is null) return;
+        await Mediator.Send(new ClearLearnedTrajectory.Command(_compiled.GeometryHash, _selectedVehicleId));
+        await RefreshLearnedTrajectoriesAsync();
+        if (_lineObjective == RacingLineObjective.EmpiricalLearned)
+            _lineObjective = RacingLineObjective.MinimumTime;
+        await PushRacingLineToRendererAsync();
+        ShowToast("Cleared learned trajectories for this circuit & vehicle.");
+    }
+
+    private void ApplyLiveHotlapModeUpdate()
+    {
+        if (_simSnapshot is not { IsRaceMode: false, Cars.Count: > 0 } || _racingLineComparison is null)
+            return;
+
+        var traj = ResolveSelectedHotlapTrajectory();
+        SimSession.UpdateHotlapLiveMode(
+            _hotlapProgramMode,
+            _driverStrategy,
+            traj,
+            _hotlapTargetLaps,
+            ActiveDriverProfile,
+            _surfaceCondition,
+            _autoLearn);
+        _simSnapshot = SimSession.GetSnapshot();
+    }
+
+    private PlannedTrajectory ResolveSelectedHotlapTrajectory() => _lineObjective switch
+    {
+        RacingLineObjective.Centreline => _racingLineComparison!.Centreline,
+        RacingLineObjective.MinimumCurvature => _racingLineComparison!.MinimumCurvature,
+        RacingLineObjective.EmpiricalLearned when ActiveLearnedProfile is { CleanLapsAnalyzed: > 0 } => ActiveLearnedProfile.LearnedTrajectory,
+        _ => _racingLineComparison!.MinimumTime
+    };
+
+    private async Task StartHotlapSessionAsync()
+    {
+        if (_compiled is null) return;
+        await RecomputeRacingLineIfVisibleAsync();
+        if (_racingLineComparison is null) return;
+
+        var desc = _vehicles.FirstOrDefault(v => string.Equals(v.Profile.Id, _selectedVehicleId, StringComparison.OrdinalIgnoreCase))
+            ?? _vehicles.FirstOrDefault();
+        if (desc is null) return;
+
+        var traj = ResolveSelectedHotlapTrajectory();
+
+        await StopSimulationAsync(clearCanvas: false);
+        await Renderer.SetAudioConfigAsync(_audioEnabled, _audioVolume);
+        await Renderer.UnlockAudioAsync();
+        await RefreshLearnedTrajectoriesAsync();
+        _activeSessionLogId = Guid.NewGuid();
+        _activeSessionStartedUtc = DateTimeOffset.UtcNow;
+        _activeSessionAutoSaved = false;
+
+        SimSession.SetPlaybackRate(_playbackRate);
+        SimSession.StartHotlap(
+            _compiled,
+            desc.Profile,
+            traj,
+            _driverStrategy,
+            desc.ColorStartHex,
+            desc.ColorEndHex,
+            rollingStart: true,
+            programMode: _hotlapProgramMode,
+            targetLaps: _hotlapTargetLaps,
+            driver: ActiveDriverProfile,
+            sessionSeed: Environment.TickCount,
+            surfaceCondition: _surfaceCondition,
+            autoLearn: _autoLearn,
+            learnedProfiles: _learnedProfiles);
+        _simSnapshot = SimSession.GetSnapshot();
+        await Renderer.SetSimulationFrameAsync(_simSnapshot, _followCamera, clearSkids: true);
+        StartSimulationLoop();
+    }
+
+    private SessionLogRecord? BuildCurrentSessionLogRecord()
+    {
+        if (_draft is null || _compiled is null || _simSnapshot is null || _simSnapshot.IsRaceMode)
+            return null;
+
+        var laps = _simSnapshot.CompletedLaps
+            .Select(l => new RecordedLapSummary(l.LapNumber, l.LapTimeSeconds, l.SectorTimesSeconds, l.PeakSpeedMps, l.PeakLateralG, l.PeakBrakingG))
+            .ToArray();
+        var braking = _simSnapshot.LatestBrakingZones;
+        if (laps.Length == 0 && braking.Count == 0)
+            return null;
+
+        var bestLap = laps.Length > 0 ? laps.Min(l => l.LapTimeSeconds) : 0.0;
+        var avgLap = laps.Length > 0 ? laps.Average(l => l.LapTimeSeconds) : 0.0;
+        var peakV = laps.Length > 0 ? laps.Max(l => l.PeakSpeedMps) : (_simSnapshot.Cars.FirstOrDefault()?.SpeedMps ?? 0);
+        var peakLat = laps.Length > 0 ? laps.Max(l => l.PeakLateralG) : 0;
+        var peakBrk = braking.Count > 0 ? braking.Max(b => b.PeakBrakingG) : (laps.Length > 0 ? laps.Max(l => l.PeakBrakingG) : 0);
+
+        return new SessionLogRecord(
+            Id: _activeSessionLogId,
+            TrackDraftId: _draft.Id,
+            TrackName: _draft.Name,
+            GeometryHash: _compiled.GeometryHash,
+            VehicleProfileId: _selectedVehicleId,
+            VehicleName: _selectedVehicleName,
+            ProgramMode: _hotlapProgramMode,
+            Strategy: _driverStrategy,
+            StartedAtUtc: _activeSessionStartedUtc,
+            BestLapSeconds: bestLap,
+            AverageLapSeconds: avgLap,
+            PeakSpeedMps: peakV,
+            PeakLateralG: peakLat,
+            PeakBrakingG: peakBrk,
+            Laps: laps,
+            BrakingZones: braking,
+            DriverName: ActiveDriverProfile.Name,
+            DriverVariability: ActiveDriverProfile.Variability);
+    }
+
+    private async Task SaveCurrentSessionLogAsync()
+    {
+        var rec = BuildCurrentSessionLogRecord();
+        if (rec is null) { ShowToast("Drive through at least one braking zone or lap first."); return; }
+        var res = await Mediator.Send(new SaveSessionLog.Command(rec));
+        if (res.IsSuccess)
+        {
+            _activeSessionAutoSaved = true;
+            await RefreshSessionLogsAsync();
+            ShowToast($"Session log saved to SQLite ({rec.Laps.Count} laps, {rec.BrakingZones.Count} braking zones).");
+        }
+    }
+
+    private async Task ExportCurrentSessionLogAsync(string format)
+    {
+        var rec = BuildCurrentSessionLogRecord();
+        if (rec is null) { ShowToast("Complete a lap or braking zone before exporting."); return; }
+        await Mediator.Send(new SaveSessionLog.Command(rec));
+        await RefreshSessionLogsAsync();
+        await ExportSavedSessionLogAsync((rec, format));
+    }
+
+    private async Task ExportSavedSessionLogAsync((SessionLogRecord Record, string Format) req)
+    {
+        var exported = await Mediator.Send(new ExportSessionLog.Command(req.Record, req.Format));
+        if (exported.IsSuccess)
+            ShowToast($"Exported {req.Format.ToUpperInvariant()} log to {Path.GetFileName(exported.Value!)}");
+    }
+
+    private async Task DeleteSavedSessionLogAsync(Guid id)
+    {
+        await Mediator.Send(new DeleteSessionLog.Command(id));
+        await RefreshSessionLogsAsync();
+    }
+
+    private async Task StartRaceSessionAsync()
+    {
+        if (_compiled is null) return;
+        await StopSimulationAsync(clearCanvas: false);
+        await Renderer.SetAudioConfigAsync(_audioEnabled, _audioVolume);
+        await Renderer.UnlockAudioAsync();
+
+        var prepared = await Mediator.Send(new PrepareRaceGrid.Command(
+            _compiled,
+            _racePresetId,
+            _raceCarCount,
+            _raceTargetLaps,
+            _raceRollingStart,
+            _drivers));
+
+        if (prepared.IsFailure)
+        {
+            ShowToast(prepared.ErrorMessage ?? "Could not build race grid.");
+            return;
+        }
+
+        await RefreshLearnedTrajectoriesAsync();
+        SimSession.SetPlaybackRate(_playbackRate);
+        SimSession.StartRace(
+            _compiled,
+            prepared.Value!.Configuration,
+            prepared.Value.ProfilesById,
+            prepared.Value.TrajectoriesByCarId,
+            surfaceCondition: _surfaceCondition,
+            autoLearn: _autoLearn,
+            learnedProfiles: _learnedProfiles);
+        _simSnapshot = SimSession.GetSnapshot();
+        await Renderer.SetSimulationFrameAsync(_simSnapshot, _followCamera, clearSkids: true);
+        StartSimulationLoop();
+    }
+
+    private async Task ToggleSimPlayPauseAsync()
+    {
+        if (_simSnapshot is null) return;
+        if (_simSnapshot.IsRunning)
+        {
+            SimSession.Pause();
+            _simSnapshot = SimSession.GetSnapshot();
+        }
+        else
+        {
+            SimSession.Play();
+            _simSnapshot = SimSession.GetSnapshot();
+            StartSimulationLoop();
+        }
+        await Renderer.SetSimulationFrameAsync(_simSnapshot, _followCamera);
+    }
+
+    private async Task StepSimSingleTickAsync()
+    {
+        if (_simSnapshot is null) return;
+        SimSession.Pause();
+        SimSession.StepSingleTick();
+        _simSnapshot = SimSession.GetSnapshot();
+        await Renderer.SetSimulationFrameAsync(_simSnapshot, _followCamera);
+    }
+
+    private Task HandlePlaybackRateChangedAsync(double rate)
+    {
+        _playbackRate = rate;
+        SimSession.SetPlaybackRate(rate);
+        if (_simSnapshot is not null)
+            _simSnapshot = SimSession.GetSnapshot();
+        return Task.CompletedTask;
+    }
+
+    private async Task HandleFollowCameraChangedAsync(bool follow)
+    {
+        _followCamera = follow;
+        if (_simSnapshot is not null)
+            await Renderer.SetSimulationFrameAsync(_simSnapshot, _followCamera);
+    }
+
+    private async Task ToggleAudioAsync()
+    {
+        _audioEnabled = !_audioEnabled;
+        await Renderer.SetAudioConfigAsync(_audioEnabled, _audioVolume);
+    }
+
+    private async Task HandleAudioVolumeChangedAsync(double volume)
+    {
+        _audioVolume = Math.Clamp(volume, 0.05, 1.0);
+        await Renderer.SetAudioConfigAsync(_audioEnabled, _audioVolume);
+    }
+
+    private async Task HandleSelectFollowCarAsync(string carId)
+    {
+        SimSession.SetFollowedCar(carId);
+        _followCamera = true;
+        _simSnapshot = SimSession.GetSnapshot();
+        await Renderer.UnlockAudioAsync();
+        await Renderer.SetSimulationFrameAsync(_simSnapshot, _followCamera);
+    }
+
+    private void StartSimulationLoop()
+    {
+        _simLoopCts?.Cancel();
+        _simLoopCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _simLoopCts = cts;
+
+        _ = Task.Run(async () =>
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(33)); // ~30 Hz UI/render push; physics steps at exact 1/120 s
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var lastSec = 0.0;
+            try
+            {
+                while (await timer.WaitForNextTickAsync(cts.Token))
+                {
+                    var nowSec = sw.Elapsed.TotalSeconds;
+                    var wallDt = Math.Clamp(nowSec - lastSec, 0.001, 0.10);
+                    lastSec = nowSec;
+
+                    await InvokeAsync(async () =>
+                    {
+                        if (cts.IsCancellationRequested || !_canvasMounted) return;
+                        _simSnapshot = SimSession.AdvanceWallClock(wallDt);
+                        await Renderer.SetSimulationFrameAsync(_simSnapshot, _followCamera);
+
+                        // Persist any newly learned/refined empirical trajectories to SQLite outside the 120 Hz tick!
+                        var updatedLearned = SimSession.ConsumeUpdatedLearnedProfiles();
+                        if (updatedLearned.Count > 0)
+                        {
+                            foreach (var lp in updatedLearned)
+                                await Mediator.Send(new SaveLearnedTrajectory.Command(lp));
+                            await RefreshLearnedTrajectoriesAsync();
+                            if (IsRacingLineVisible)
+                                await PushRacingLineToRendererAsync();
+                        }
+
+                        // Auto-persist session log to SQLite when a Hotlap program completes its target laps!
+                        if (!_activeSessionAutoSaved &&
+                            _simSnapshot is { IsRaceMode: false, Cars.Count: > 0 } &&
+                            _simSnapshot.Cars[0].Finished &&
+                            _simSnapshot.CompletedLaps.Count > 0)
+                        {
+                            _activeSessionAutoSaved = true;
+                            var rec = BuildCurrentSessionLogRecord();
+                            if (rec is not null)
+                            {
+                                await Mediator.Send(new SaveSessionLog.Command(rec));
+                                await RefreshSessionLogsAsync();
+                                ShowToast($"{_hotlapProgramMode} complete — telemetry & braking log saved to SQLite.");
+                            }
+                        }
+
+                        StateHasChanged();
+                    });
+                }
+            }
+            catch (OperationCanceledException) { }
+        });
+    }
+
+    private async Task StopSimulationAsync(bool clearCanvas)
+    {
+        _simLoopCts?.Cancel();
+        _simLoopCts?.Dispose();
+        _simLoopCts = null;
+        SimSession.Pause();
+        if (clearCanvas)
+        {
+            _simSnapshot = null;
+            if (_canvasMounted)
+                await Renderer.SetSimulationFrameAsync(null, followCamera: false, clearSkids: true);
+        }
+    }
+
+    private bool IsRacingLineVisible =>
+        _mode == WorkspaceMode.HotlapLab || (_mode == WorkspaceMode.Design && _showDesignRacingLine);
+
+    private async Task RecomputeRacingLineIfVisibleAsync()
+    {
+        if (!_canvasMounted || _compiled is null || !IsRacingLineVisible)
+        {
+            if (_canvasMounted)
+                await Renderer.SetRacingLineOverlayAsync(null);
+            return;
+        }
+
+        if (_racingLineComparison is null ||
+            _racingLineComparison.MinimumTime.GeometryHash != _compiled.GeometryHash ||
+            _racingLineComparison.MinimumTime.VehicleProfileId != _selectedVehicleId ||
+            _racingLineComparison.MinimumTime.Strategy != _driverStrategy)
+        {
+            var solved = await Mediator.Send(new ComputeRacingLine.Query(_compiled, _selectedVehicleId, _driverStrategy));
+            if (solved.IsSuccess)
+                _racingLineComparison = solved.Value;
+            await RefreshLearnedTrajectoriesAsync();
+        }
+
+        await PushRacingLineToRendererAsync();
+    }
+
+    private Task PushRacingLineToRendererAsync()
+    {
+        if (!_canvasMounted || _racingLineComparison is null || !IsRacingLineVisible)
+            return Renderer.SetRacingLineOverlayAsync(null);
+
+        var activeObjective = _mode == WorkspaceMode.Design
+            ? RacingLineObjective.MinimumTime
+            : _lineObjective;
+
+        var learned = ActiveLearnedProfile;
+        var primary = activeObjective switch
+        {
+            RacingLineObjective.Centreline => _racingLineComparison.Centreline,
+            RacingLineObjective.MinimumCurvature => _racingLineComparison.MinimumCurvature,
+            RacingLineObjective.EmpiricalLearned when learned is { CleanLapsAnalyzed: > 0 } => learned.LearnedTrajectory,
+            _ => _racingLineComparison.MinimumTime
+        };
+
+        var reference = _mode == WorkspaceMode.HotlapLab && _showComparisonLine && activeObjective != RacingLineObjective.MinimumCurvature
+            ? (activeObjective == RacingLineObjective.EmpiricalLearned ? _racingLineComparison.MinimumTime : _racingLineComparison.MinimumCurvature)
+            : null;
+
+        IReadOnlyList<TrajectorySample>? empirical = _mode == WorkspaceMode.HotlapLab &&
+                                                     _showLearnedOverlay &&
+                                                     activeObjective != RacingLineObjective.EmpiricalLearned &&
+                                                     learned is { CleanLapsAnalyzed: > 0 }
+            ? (learned.BestRealizedLapSamples.Count >= 4 ? learned.BestRealizedLapSamples : learned.LearnedTrajectory.Samples)
+            : null;
+
+        return Renderer.SetRacingLineOverlayAsync(primary, reference, empirical);
+    }
+
+    private Task PushRendererOptionsAsync() =>
+        Renderer.SetOptionsAsync(
+            showGrid: _showGrid,
+            showCurvatureComb: _showCurvatureComb,
+            showNodes: _mode == WorkspaceMode.Design && (_activeTool is "Select" or "DrawSpline" or "Tangent"),
+            showAllHandles: _mode == WorkspaceMode.Design && _activeTool == "Tangent",
+            snapToGrid: _snapToGrid,
+            gridSnapMeters: 5.0,
+            editable: _mode == WorkspaceMode.Design,
+            activeSceneryAssetId: _selectedSceneryAssetId,
+            sceneryScale: _sceneryScale,
+            sceneryAutoAlign: _sceneryAutoAlign,
+            showRacingLine: IsRacingLineVisible,
+            showRacingMarkers: _mode == WorkspaceMode.HotlapLab && _showRacingMarkers);
+
+    private void ShowToast(string message)
+    {
+        _toastMessage = message;
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(2500);
+            await InvokeAsync(() =>
+            {
+                if (_toastMessage == message) { _toastMessage = null; StateHasChanged(); }
+            });
+        });
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Renderer.NodeSelected -= OnCanvasNodeSelected;
+        Renderer.NodeMoved -= OnCanvasNodeMoved;
+        Renderer.HandleMoved -= OnCanvasHandleMoved;
+        Renderer.NodeInserted -= OnCanvasNodeInserted;
+        Renderer.SurfaceStripPainted -= OnCanvasSurfaceStripPainted;
+        Renderer.PitNodeMoved -= OnCanvasPitNodeMoved;
+        Renderer.TrackStationClicked -= OnCanvasTrackStationClicked;
+        Renderer.SceneryPlaced -= OnCanvasSceneryPlaced;
+        Renderer.SceneryMoved -= OnCanvasSceneryMoved;
+        Renderer.ScenerySelected -= OnCanvasScenerySelected;
+        Renderer.CursorMoved -= OnCanvasCursorMoved;
+        Renderer.ShortcutPressed -= OnShortcutPressed;
+        Renderer.FollowCamUnlocked -= OnCanvasFollowCamUnlocked;
+        await StopSimulationAsync(clearCanvas: false);
+        await Renderer.UnmountAsync();
+    }
+}

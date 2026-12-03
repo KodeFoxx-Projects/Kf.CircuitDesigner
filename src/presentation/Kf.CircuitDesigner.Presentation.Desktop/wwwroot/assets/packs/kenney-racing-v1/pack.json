@@ -1,0 +1,563 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "kenney-racing-v1",
+  "name": "Kenney Racing Pack (Curated Top-Down Props)",
+  "sourceUrl": "https://kenney.nl/assets/racing-pack",
+  "licenseId": "CC0-1.0",
+  "assets": [
+    {
+      "id": "kenney.tree-large",
+      "packId": "kenney-racing-v1",
+      "category": "foliage",
+      "name": "Tree Large (Kenney)",
+      "paths": {
+        "png": "packs/kenney-racing-v1/png/tree_large.png"
+      },
+      "sha256": {
+        "png": "6a0522516bee9ada1a209e12982b0dd2c1fe214c86294eecf7d8bf065d6b78b7"
+      },
+      "sizeMeters": {
+        "width": 10,
+        "height": 10
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "CC0-1.0",
+      "tags": [
+        "tree",
+        "scenery",
+        "kenney"
+      ]
+    },
+    {
+      "id": "kenney.tree-small",
+      "packId": "kenney-racing-v1",
+      "category": "foliage",
+      "name": "Tree Small (Kenney)",
+      "paths": {
+        "png": "packs/kenney-racing-v1/png/tree_small.png"
+      },
+      "sha256": {
+        "png": "dd1ca7d121b832eec6a7310865b77f575767ad1a73b5fce056efdae32e33081c"
+      },
+      "sizeMeters": {
+        "width": 6,
+        "height": 6
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "CC0-1.0",
+      "tags": [
+        "tree",
+        "scenery",
+        "kenney"
+      ]
+    },
+    {
+      "id": "kenney.rock-1",
+      "packId": "kenney-racing-v1",
+      "category": "foliage",
+      "name": "Rock 1 (Kenney)",
+      "paths": {
+        "png": "packs/kenney-racing-v1/png/rock1.png"
+      },
+      "sha256": {
+        "png": "3c0abe4c6af800fa79ebfa7d364cc55a71cb676c459a24f6957f1715340e8f74"
+      },
+      "sizeMeters": {
+        "width": 3.5,
+        "height": 3.5
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "CC0-1.0",
+      "tags": [
+        "rock",
+        "scenery",
+        "kenney"
+      ]
+    },
+    {
+      "id": "kenney.rock-2",
+      "packId": "kenney-racing-v1",
+      "category": "foliage",
+      "name": "Rock 2 (Kenney)",
+      "paths": {
+        "png": "packs/kenney-racing-v1/png/rock2.png"
+      },
+      "sha256": {
+        "png": "72c7b608fb2f081d78d510301a7d9758f0f604bf74cc787662dd623f4b42db76"
+      },
+      "sizeMeters": {
+        "width": 3.2,
+        "height": 3.2
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "CC0-1.0",
+      "tags": [
+        "rock",
+        "scenery",
+        "kenney"
+      ]
+    },
+    {
+      "id": "kenney.rock-3",
+      "packId": "kenney-racing-v1",
+      "category": "foliage",
+      "name": "Rock 3 (Kenney)",
+      "paths": {
+        "png": "packs/kenney-racing-v1/png/rock3.png"
+      },
+      "sha256": {
+        "png": "e030ab5905d8562ffc9fd32f257ae36bbbc2ccae3a74f57d0646f098994b49c9"
+      },
+      "sizeMeters": {
+        "width": 3.0,
+        "height": 3.0
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "CC0-1.0",
+      "tags": [
+        "rock",
+        "scenery",
+        "kenney"
+      ]
+    },
+    {
+      "id": "kenney.barrier-red",
+      "packId": "kenney-racing-v1",
+      "category": "barrier",
+      "name": "Barrier Red (Kenney)",
+      "paths": {
+        "png": "packs/kenney-racing-v1/png/barrier_red.png"
+      },
+      "sha256": {
+        "png": "4dfd4b955597cd7ba65fc79c71784a511af65289d3120267a802a28a501fef0d"
+      },
+      "sizeMeters": {
+        "width": 3.5,
+        "height": 0.8
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": true,
+        "shape": "oriented-box"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "CC0-1.0",
+      "tags": [
+        "barrier",
+        "kenney"
+      ]
+    },
+    {
+      "id": "kenney.barrier-white",
+      "packId": "kenney-racing-v1",
+      "category": "barrier",
+      "name": "Barrier White (Kenney)",
+      "paths": {
+        "png": "packs/kenney-racing-v1/png/barrier_white.png"
+      },
+      "sha256": {
+        "png": "0a92fe002a187c1b8e86e36ac38205dca41259e332ae062bfbdb3c1544bc6e4b"
+      },
+      "sizeMeters": {
+        "width": 3.5,
+        "height": 0.8
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": true,
+        "shape": "oriented-box"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "CC0-1.0",
+      "tags": [
+        "barrier",
+        "kenney"
+      ]
+    },
+    {
+      "id": "kenney.barrier-red-race",
+      "packId": "kenney-racing-v1",
+      "category": "barrier",
+      "name": "Barrier Red Race (Kenney)",
+      "paths": {
+        "png": "packs/kenney-racing-v1/png/barrier_red_race.png"
+      },
+      "sha256": {
+        "png": "33310df489c570746f676265affd8c2a94c5f0f59339760dea35f2647f2019ac"
+      },
+      "sizeMeters": {
+        "width": 3.5,
+        "height": 0.9
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": true,
+        "shape": "oriented-box"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "CC0-1.0",
+      "tags": [
+        "barrier",
+        "kenney"
+      ]
+    },
+    {
+      "id": "kenney.barrier-white-race",
+      "packId": "kenney-racing-v1",
+      "category": "barrier",
+      "name": "Barrier White Race (Kenney)",
+      "paths": {
+        "png": "packs/kenney-racing-v1/png/barrier_white_race.png"
+      },
+      "sha256": {
+        "png": "35fd308eb57d9909b516acaa71c7df5b009963faa4e01ae0f63af7a43c953449"
+      },
+      "sizeMeters": {
+        "width": 3.5,
+        "height": 0.9
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": true,
+        "shape": "oriented-box"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "CC0-1.0",
+      "tags": [
+        "barrier",
+        "kenney"
+      ]
+    },
+    {
+      "id": "kenney.tires-red",
+      "packId": "kenney-racing-v1",
+      "category": "barrier",
+      "name": "Tyre Stack Red (Kenney)",
+      "paths": {
+        "png": "packs/kenney-racing-v1/png/tires_red.png"
+      },
+      "sha256": {
+        "png": "c6419476771e211b5e4ce03fa27762aa803c4a5b691b364531d8eeb33fd88ac2"
+      },
+      "sizeMeters": {
+        "width": 2.4,
+        "height": 2.4
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": true,
+        "shape": "oriented-box"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "CC0-1.0",
+      "tags": [
+        "tyre",
+        "barrier",
+        "kenney"
+      ]
+    },
+    {
+      "id": "kenney.tires-white",
+      "packId": "kenney-racing-v1",
+      "category": "barrier",
+      "name": "Tyre Stack White (Kenney)",
+      "paths": {
+        "png": "packs/kenney-racing-v1/png/tires_white.png"
+      },
+      "sha256": {
+        "png": "3fda92af02f2f35aefbbd6b099c0deca4679153262f5f5e7a0dba070746620e3"
+      },
+      "sizeMeters": {
+        "width": 2.4,
+        "height": 2.4
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": true,
+        "shape": "oriented-box"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "CC0-1.0",
+      "tags": [
+        "tyre",
+        "barrier",
+        "kenney"
+      ]
+    },
+    {
+      "id": "kenney.cone",
+      "packId": "kenney-racing-v1",
+      "category": "furniture",
+      "name": "Cone (Kenney)",
+      "paths": {
+        "png": "packs/kenney-racing-v1/png/cone_straight.png"
+      },
+      "sha256": {
+        "png": "61152f3c6082aa93be4539bad235a130c00c79b6aec35fd9de4fad9249658f6c"
+      },
+      "sizeMeters": {
+        "width": 0.6,
+        "height": 0.6
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "CC0-1.0",
+      "tags": [
+        "cone",
+        "furniture",
+        "kenney"
+      ]
+    },
+    {
+      "id": "kenney.tribune-empty",
+      "packId": "kenney-racing-v1",
+      "category": "furniture",
+      "name": "Tribune Empty (Kenney)",
+      "paths": {
+        "png": "packs/kenney-racing-v1/png/tribune_empty.png"
+      },
+      "sha256": {
+        "png": "6c0258d69fc715b06c7ea0ad094761a46259d8363d9f331b4ec5a4eec904eeb7"
+      },
+      "sizeMeters": {
+        "width": 12,
+        "height": 6
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "CC0-1.0",
+      "tags": [
+        "grandstand",
+        "furniture",
+        "kenney"
+      ]
+    },
+    {
+      "id": "kenney.tribune-full",
+      "packId": "kenney-racing-v1",
+      "category": "furniture",
+      "name": "Tribune Full (Kenney)",
+      "paths": {
+        "png": "packs/kenney-racing-v1/png/tribune_full.png"
+      },
+      "sha256": {
+        "png": "31158ca526f81ad4e436052df46a00f457adea7518e87e618f7923954d610ade"
+      },
+      "sizeMeters": {
+        "width": 12,
+        "height": 6
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "CC0-1.0",
+      "tags": [
+        "grandstand",
+        "furniture",
+        "kenney"
+      ]
+    },
+    {
+      "id": "kenney.tent-red",
+      "packId": "kenney-racing-v1",
+      "category": "furniture",
+      "name": "Tent Red (Kenney)",
+      "paths": {
+        "png": "packs/kenney-racing-v1/png/tent_red.png"
+      },
+      "sha256": {
+        "png": "b691a8304e67def3901e606c43213d623c16037710de98d911fc282864573bac"
+      },
+      "sizeMeters": {
+        "width": 6,
+        "height": 4
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "CC0-1.0",
+      "tags": [
+        "pit",
+        "furniture",
+        "kenney"
+      ]
+    },
+    {
+      "id": "kenney.tent-blue",
+      "packId": "kenney-racing-v1",
+      "category": "furniture",
+      "name": "Tent Blue (Kenney)",
+      "paths": {
+        "png": "packs/kenney-racing-v1/png/tent_blue.png"
+      },
+      "sha256": {
+        "png": "c5db8578fd1c96b417cc0c25127fb324f319149d58325db0b7e90fdbe5e5b895"
+      },
+      "sizeMeters": {
+        "width": 6,
+        "height": 4
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "CC0-1.0",
+      "tags": [
+        "pit",
+        "furniture",
+        "kenney"
+      ]
+    },
+    {
+      "id": "kenney.barrel-red",
+      "packId": "kenney-racing-v1",
+      "category": "furniture",
+      "name": "Barrel Red (Kenney)",
+      "paths": {
+        "png": "packs/kenney-racing-v1/png/barrel_red.png"
+      },
+      "sha256": {
+        "png": "4d07213a05694f6369a7377dd82f03b82b4c9e4b6f3375d3bfefc15df8a50ff7"
+      },
+      "sizeMeters": {
+        "width": 1.0,
+        "height": 1.0
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "CC0-1.0",
+      "tags": [
+        "barrel",
+        "furniture",
+        "kenney"
+      ]
+    },
+    {
+      "id": "kenney.barrel-blue",
+      "packId": "kenney-racing-v1",
+      "category": "furniture",
+      "name": "Barrel Blue (Kenney)",
+      "paths": {
+        "png": "packs/kenney-racing-v1/png/barrel_blue.png"
+      },
+      "sha256": {
+        "png": "62d47efbe7e72e0f5577aa5ceef69fd63ec3c52c609c5a6bc1f064225d11c80e"
+      },
+      "sizeMeters": {
+        "width": 1.0,
+        "height": 1.0
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "collision": {
+        "enabledByDefault": false,
+        "shape": "none"
+      },
+      "recolourableBodyMask": false,
+      "licenseId": "CC0-1.0",
+      "tags": [
+        "barrel",
+        "furniture",
+        "kenney"
+      ]
+    }
+  ]
+}

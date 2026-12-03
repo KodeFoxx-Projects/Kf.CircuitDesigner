@@ -1,0 +1,77 @@
+<header class="cd-header">
+    <div class="cd-header-left">
+        <button type="button" class="cd-logo-btn" @onclick="@(() => OnSelectMode.InvokeAsync(WorkspaceMode.Paddock))">
+            <span class="cd-logo-slashes" aria-hidden="true"><span></span><span></span></span>
+            <span class="cd-logo-wordmark">CIRCUIT<span>DESIGNER</span></span>
+        </button>
+
+        <nav class="cd-nav" aria-label="Primary workspaces">
+            <button type="button"
+                    class="cd-nav-tab @(ActiveMode == WorkspaceMode.Paddock ? "active" : "")"
+                    @onclick="@(() => OnSelectMode.InvokeAsync(WorkspaceMode.Paddock))">
+                Paddock
+            </button>
+            <button type="button"
+                    class="cd-nav-tab @(ActiveMode == WorkspaceMode.Design ? "active" : "")"
+                    @onclick="@(() => OnSelectMode.InvokeAsync(WorkspaceMode.Design))">
+                Design
+            </button>
+            <button type="button"
+                    class="cd-nav-tab @(ActiveMode == WorkspaceMode.HotlapLab ? "active" : "")"
+                    @onclick="@(() => OnSelectMode.InvokeAsync(WorkspaceMode.HotlapLab))">
+                Hotlap Lab
+            </button>
+            <button type="button"
+                    class="cd-nav-tab @(ActiveMode == WorkspaceMode.RaceMode ? "active" : "")"
+                    @onclick="@(() => OnSelectMode.InvokeAsync(WorkspaceMode.RaceMode))">
+                Race Mode
+            </button>
+        </nav>
+    </div>
+
+    <div class="cd-header-right">
+        <!-- Accent Theme Swatch Bar (only accent colors change; dark obsidian base stays invariant) -->
+        <div class="cd-accent-bar" title="Theme Accent Colour">
+            @foreach (var preset in AccentPresets)
+            {
+                <button type="button"
+                        class="cd-accent-dot @(ActiveAccent?.Id == preset.Id ? "active" : "")"
+                        style="--swatch: @preset.AccentHex;"
+                        title="Accent: @preset.Name"
+                        @onclick="@(() => OnSelectAccent.InvokeAsync(preset.Id))">
+                </button>
+            }
+        </div>
+
+        <div class="cd-session-chip">
+            <span class="cd-live-dot @(IsDirty ? "dirty" : "")"></span>
+            <span>@(ActiveCircuitName ?? "No Circuit")@(IsDirty ? " *" : "")</span>
+        </div>
+
+        @if (ActiveMode == WorkspaceMode.Paddock)
+        {
+            <button type="button" class="cd-cta-red" @onclick="OnCreateNewCircuit">
+                + New Circuit
+            </button>
+        }
+        else
+        {
+            <button type="button" class="cd-cta-red" @onclick="OnSaveDraft">
+                @(IsDirty ? "Save Changes" : "Saved")
+            </button>
+        }
+    </div>
+</header>
+
+@code {
+    [Parameter] public WorkspaceMode ActiveMode { get; set; }
+    [Parameter] public string? ActiveCircuitName { get; set; }
+    [Parameter] public bool IsDirty { get; set; }
+    [Parameter] public ThemeAccentPreset? ActiveAccent { get; set; }
+    [Parameter] public IReadOnlyList<ThemeAccentPreset> AccentPresets { get; set; } = [];
+
+    [Parameter] public EventCallback<WorkspaceMode> OnSelectMode { get; set; }
+    [Parameter] public EventCallback<string> OnSelectAccent { get; set; }
+    [Parameter] public EventCallback OnCreateNewCircuit { get; set; }
+    [Parameter] public EventCallback OnSaveDraft { get; set; }
+}

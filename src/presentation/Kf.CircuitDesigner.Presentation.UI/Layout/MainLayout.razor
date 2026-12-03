@@ -1,0 +1,35 @@
+@inherits LayoutComponentBase
+
+<MudThemeProvider Theme="@_theme" IsDarkMode="true" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<div class="cd-root">
+    @Body
+</div>
+
+@code {
+    private readonly MudTheme _theme = new()
+    {
+        PaletteDark = new PaletteDark
+        {
+            Primary = "#E10600",
+            Secondary = "#00D4FF",
+            Success = "#00D26A",
+            Warning = "#F59E0B",
+            Error = "#FF2E2E",
+            Background = "#0B0B10",
+            Surface = "#15151E",
+            DrawerBackground = "#12121A",
+            AppbarBackground = "#15151E",
+            TextPrimary = "#FFFFFF",
+            TextSecondary = "#9A9EB2",
+            LinesDefault = "rgba(255,255,255,0.08)"
+        },
+        LayoutProperties = new LayoutProperties
+        {
+            DefaultBorderRadius = "10px"
+        }
+    };
+}

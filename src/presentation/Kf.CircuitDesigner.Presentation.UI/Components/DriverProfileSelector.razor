@@ -1,0 +1,109 @@
+<div class="cd-field">
+    <div class="cd-driver-head-row">
+        <label>Driver Profile</label>
+        <div class="cd-bt-mini-actions">
+            @if (SelectedDriver is { IsBuiltIn: false })
+            {
+                <button type="button" class="cd-bt-mini-btn del" title="Delete custom driver" @onclick="@(() => OnDeleteDriver.InvokeAsync(SelectedDriver.Id))">DEL</button>
+            }
+            <button type="button" class="cd-bt-mini-btn" @onclick="ToggleAddForm">@(_showAddForm ? "CANCEL" : "+ ADD")</button>
+        </div>
+    </div>
+
+    <select class="cd-select" value="@SelectedDriverId" @onchange="HandleSelectChanged">
+        @foreach (var d in Drivers)
+        {
+            <option value="@d.Id">[@d.Code] @d.Name — @d.ArchetypeLabel</option>
+        }
+    </select>
+
+    @if (SelectedDriver is not null && !_showAddForm)
+    {
+        <div class="cd-trait-bar-row">
+            <span title="Braking Threshold Skill">BRK <strong>@($"{SelectedDriver.BrakingSkill * 100:0}")</strong></span>
+            <span title="Mid-Corner Apex Skill">CRN <strong>@($"{SelectedDriver.CorneringSkill * 100:0}")</strong></span>
+            <span title="Corner-Exit Traction Skill">EXT <strong>@($"{SelectedDriver.ExitSkill * 100:0}")</strong></span>
+            <span title="Stint Tyre Preservation">TYR <strong>@($"{SelectedDriver.TyreManagement * 100:0}")</strong></span>
+            <span title="Lap-to-Lap Human Variability">VAR <strong>@($"{SelectedDriver.Variability * 100:0}%")</strong></span>
+        </div>
+    }
+
+    @if (_showAddForm)
+    {
+        <div class="cd-add-driver-card">
+            <div class="cd-add-row">
+                <input type="text" class="cd-input" placeholder="Driver Name (e.g. Yves)" @bind="_newName" maxlength="32" />
+                <input type="text" class="cd-input code" placeholder="YVE" @bind="_newCode" maxlength="3" />
+            </div>
+
+            <label class="cd-slider-lbl">
+                <span>Braking Skill</span><strong>@($"{_brk * 100:0}%")</strong>
+                <input type="range" min="0.85" max="1.00" step="0.01" @bind="_brk" @bind:event="oninput" />
+            </label>
+            <label class="cd-slider-lbl">
+                <span>Cornering Skill</span><strong>@($"{_crn * 100:0}%")</strong>
+                <input type="range" min="0.85" max="1.00" step="0.01" @bind="_crn" @bind:event="oninput" />
+            </label>
+            <label class="cd-slider-lbl">
+                <span>Exit Traction</span><strong>@($"{_ext * 100:0}%")</strong>
+                <input type="range" min="0.85" max="1.00" step="0.01" @bind="_ext" @bind:event="oninput" />
+            </label>
+            <label class="cd-slider-lbl">
+                <span>Tyre Management</span><strong>@($"{_tyr * 100:0}%")</strong>
+                <input type="range" min="0.85" max="1.00" step="0.01" @bind="_tyr" @bind:event="oninput" />
+            </label>
+            <label class="cd-slider-lbl">
+                <span>Human Variability (0% = Exact)</span><strong>@($"{_var * 100:0}%")</strong>
+                <input type="range" min="0.00" max="0.65" step="0.05" @bind="_var" @bind:event="oninput" />
+            </label>
+            <label class="cd-slider-lbl">
+                <span>Racecraft Aggression</span><strong>@($"{_agg * 100:0}%")</strong>
+                <input type="range" min="0.35" max="1.00" step="0.05" @bind="_agg" @bind:event="oninput" />
+            </label>
+
+            <button type="button" class="cd-cta-red" style="width:100%; padding:7px 12px; font-size:11.5px;" @onclick="SaveNewDriverAsync">
+                SAVE CUSTOM DRIVER
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<DriverProfile> Drivers { get; set; } = [];
+    [Parameter] public string SelectedDriverId { get; set; } = DriverProfileCatalog.PredictableId;
+
+    [Parameter] public EventCallback<string> OnDriverSelected { get; set; }
+    [Parameter] public EventCallback<SaveDriverProfile.Command> OnCreateDriver { get; set; }
+    [Parameter] public EventCallback<string> OnDeleteDriver { get; set; }
+
+    private bool _showAddForm;
+    private string _newName = string.Empty;
+    private string _newCode = string.Empty;
+    private double _brk = 0.96;
+    private double _crn = 0.96;
+    private double _ext = 0.96;
+    private double _tyr = 0.95;
+    private double _var = 0.20;
+    private double _agg = 0.75;
+
+    private DriverProfile? SelectedDriver =>
+        Drivers.FirstOrDefault(d => string.Equals(d.Id, SelectedDriverId, StringComparison.OrdinalIgnoreCase));
+
+    private void ToggleAddForm() => _showAddForm = !_showAddForm;
+
+    private Task HandleSelectChanged(ChangeEventArgs e)
+    {
+        var id = e.Value?.ToString();
+        return !string.IsNullOrEmpty(id) ? OnDriverSelected.InvokeAsync(id) : Task.CompletedTask;
+    }
+
+    private async Task SaveNewDriverAsync()
+    {
+        var name = string.IsNullOrWhiteSpace(_newName) ? "Custom Racer" : _newName.Trim();
+        var cmd = new SaveDriverProfile.Command(name, _newCode, _brk, _crn, _ext, _tyr, _var, _agg);
+        await OnCreateDriver.InvokeAsync(cmd);
+        _newName = string.Empty;
+        _newCode = string.Empty;
+        _showAddForm = false;
+    }
+}

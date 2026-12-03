@@ -1,0 +1,313 @@
+<aside class="cd-inspector">
+    <div class="cd-inspector-head">
+        <span class="cd-kicker">DESIGN INSPECTOR · REV @(Draft?.Revision ?? 1)</span>
+        <h3>@(Draft?.Name ?? "No Circuit")</h3>
+    </div>
+
+    <div class="cd-inspector-body cd-inspector-scroll">
+        <!-- Contextual Tool Panel -->
+        @if (ActiveTool == "KerbPaint" && Compiled is not null)
+        {
+            <SurfaceStripInspector ActiveMaterial="PaintMaterial"
+                                   PaintWidthMeters="PaintWidthMeters"
+                                   Strips="Compiled.SurfaceStrips"
+                                   OnMaterialChanged="OnPaintMaterialChanged"
+                                   OnWidthChanged="OnPaintWidthChanged"
+                                   OnSuggestApexKerbs="OnSuggestApexKerbs"
+                                   OnToggleLock="OnToggleStripLock"
+                                   OnDeleteStrip="OnDeleteStrip" />
+        }
+        else if (ActiveTool == "PitLane")
+        {
+            <PitLaneInspector PitLane="Compiled?.PitLane"
+                              OnGeneratePit="OnGeneratePit"
+                              OnUpdatePitSettings="OnUpdatePitSettings"
+                              OnRemovePit="OnRemovePit" />
+        }
+        else if (ActiveTool == "Markers" && Draft is not null && Compiled is not null)
+        {
+            <MarkersInspector S1Fraction="Draft.Sectors.S1Fraction"
+                              S2Fraction="Draft.Sectors.S2Fraction"
+                              SectorZones="Compiled.SectorZones"
+                              PlaceSpeedTrap="PlaceSpeedTrap"
+                              NextMarkerName="@NextMarkerName"
+                              CornerLabels="Compiled.CornerLabels"
+                              SpeedTraps="Compiled.SpeedTraps"
+                              OnSectorsChanged="OnSectorsChanged"
+                              OnPlaceModeChanged="OnPlaceModeChanged"
+                              OnNextNameChanged="OnNextMarkerNameChanged"
+                              OnDeleteCorner="OnDeleteCorner"
+                              OnDeleteTrap="OnDeleteTrap" />
+        }
+        else if (ActiveTool == "Scenery")
+        {
+            <SceneryPaletteInspector CatalogItems="SceneryAssets"
+                                     SelectedAssetId="@SelectedSceneryAssetId"
+                                     SelectedSceneryId="SelectedSceneryId"
+                                     PlacedCount="@(Compiled?.Scenery.Count ?? 0)"
+                                     Scale="SceneryScale"
+                                     AutoAlign="SceneryAutoAlign"
+                                     OnSelectAsset="OnSelectSceneryAsset"
+                                     OnScaleChangedEvent="OnSceneryScaleChanged"
+                                     OnAutoAlignChanged="OnSceneryAutoAlignChanged"
+                                     OnDeleteSelected="OnDeleteScenery"
+                                     OnClearAll="OnClearScenery" />
+        }
+        else if (Draft is not null && SelectedNode is not null)
+        {
+            <div class="cd-card-block cd-node-block">
+                <div class="cd-block-head">
+                    <span class="cd-block-title">NODE #@(SelectedNodeIndex + 1) @(SelectedNodeIndex == 0 ? "· START/FINISH" : "")</span>
+                    <span class="cd-coord-mini">@($"{SelectedNode.PositionMeters.X:0}m, {SelectedNode.PositionMeters.Y:0}m")</span>
+                </div>
+
+                <div class="cd-control-row">
+                    <div class="cd-control-label">
+                        <span>Road Width</span>
+                        <strong>@($"{EffectiveWidth:0.0} m")</strong>
+                    </div>
+                    <input type="range" class="cd-slider" min="6" max="24" step="0.5"
+                           value="@EffectiveWidth.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                           @onchange="OnWidthChanged" />
+                </div>
+
+                <div class="cd-control-row">
+                    <div class="cd-control-label">
+                        <span>Physical Banking</span>
+                        <strong>@($"{SelectedNode.CrossfallDegrees:+0.0;-0.0;0.0}°")</strong>
+                    </div>
+                    <input type="range" class="cd-slider" min="-15" max="15" step="0.5"
+                           value="@SelectedNode.CrossfallDegrees.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                           @onchange="OnCrossfallChanged" />
+                    <div class="cd-bank-preview" title="Road cross-section banking preview">
+                        <span class="cd-bank-side">L</span>
+                        <div class="cd-bank-road" style="transform: rotate(@((-SelectedNode.CrossfallDegrees).ToString(System.Globalization.CultureInfo.InvariantCulture))deg);"></div>
+                        <span class="cd-bank-side">R</span>
+                    </div>
+                </div>
+
+                <div class="cd-btn-row">
+                    <button type="button" class="cd-sm-btn" @onclick="OnResetHandles">Auto Smooth</button>
+                    <button type="button" class="cd-sm-btn cd-sm-danger"
+                            disabled="@(Draft.Nodes.Count <= TrackDraft.MinimumNodes)"
+                            @onclick="OnDeleteNode">
+                        Delete Node
+                    </button>
+                </div>
+                <div class="cd-control-row">
+                    <span class="cd-field-label">Live Auto-Build (Recalculates on Edit)</span>
+                    <div class="cd-auto-grid">
+                        <button type="button" class="cd-seg-btn @(Draft.AutoKerbs ? "active" : "")"
+                                @onclick="@(() => OnToggleAutoBuild(kerbs: !Draft.AutoKerbs))">Kerbs</button>
+                        <button type="button" class="cd-seg-btn @(Draft.AutoGravel ? "active" : "")"
+                                @onclick="@(() => OnToggleAutoBuild(gravel: !Draft.AutoGravel))">Gravel</button>
+                        <button type="button" class="cd-seg-btn @(Draft.AutoPitLane ? "active" : "")"
+                                @onclick="@(() => OnToggleAutoBuild(pit: !Draft.AutoPitLane))">Pit 10+</button>
+                        <button type="button" class="cd-seg-btn @(Draft.AutoScenery ? "active" : "")"
+                                @onclick="@(() => OnToggleAutoBuild(scenery: !Draft.AutoScenery))">Scenery</button>
+                    </div>
+                </div>
+            </div>
+        }
+
+        @if (Draft is not null)
+        {
+            <div class="cd-card-block">
+                <div class="cd-block-title">CIRCUIT SETTINGS</div>
+
+                <div class="cd-control-row">
+                    <span class="cd-field-label">Circuit Name</span>
+                    <input type="text" class="cd-text-input" value="@Draft.Name" @onchange="OnNameChanged" />
+                </div>
+
+                <div class="cd-control-row">
+                    <div class="cd-control-label">
+                        <span>Default Road Width</span>
+                        <strong>@($"{Draft.DefaultRoadWidthMeters:0.0} m")</strong>
+                    </div>
+                    <input type="range" class="cd-slider" min="6" max="24" step="0.5"
+                           value="@Draft.DefaultRoadWidthMeters.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                           @onchange="OnDefaultWidthChanged" />
+                </div>
+
+                <div class="cd-control-row">
+                    <span class="cd-field-label">Travel Direction</span>
+                    <div class="cd-seg-group">
+                        <button type="button" class="cd-seg-btn @(Draft.DrivingDirection == TravelDirection.Clockwise ? "active" : "")"
+                                @onclick="@(() => OnDirectionChanged(TravelDirection.Clockwise))">CW ↻</button>
+                        <button type="button" class="cd-seg-btn @(Draft.DrivingDirection == TravelDirection.Counterclockwise ? "active" : "")"
+                                @onclick="@(() => OnDirectionChanged(TravelDirection.Counterclockwise))">CCW ↺</button>
+                    </div>
+                </div>
+
+                <div class="cd-control-row">
+                    <span class="cd-field-label">Banking Physics</span>
+                    <div class="cd-seg-group">
+                        <button type="button" class="cd-seg-btn @(Draft.BankingMode == BankingMode.Physical ? "active" : "")"
+                                @onclick="@(() => OnBankingModeChanged(BankingMode.Physical))">Physical</button>
+                        <button type="button" class="cd-seg-btn @(Draft.BankingMode == BankingMode.VisualOnly ? "active" : "")"
+                                @onclick="@(() => OnBankingModeChanged(BankingMode.VisualOnly))">Visual</button>
+                        <button type="button" class="cd-seg-btn @(Draft.BankingMode == BankingMode.Off ? "active" : "")"
+                                @onclick="@(() => OnBankingModeChanged(BankingMode.Off))">Off</button>
+                    </div>
+                </div>
+                <div class="cd-control-row">
+                    <span class="cd-field-label">Live Auto-Build (Recalculates on Edit)</span>
+                    <div class="cd-auto-grid">
+                        <button type="button" class="cd-seg-btn @(Draft.AutoKerbs ? "active" : "")"
+                                @onclick="@(() => OnToggleAutoBuild(kerbs: !Draft.AutoKerbs))">Kerbs</button>
+                        <button type="button" class="cd-seg-btn @(Draft.AutoGravel ? "active" : "")"
+                                @onclick="@(() => OnToggleAutoBuild(gravel: !Draft.AutoGravel))">Gravel</button>
+                        <button type="button" class="cd-seg-btn @(Draft.AutoPitLane ? "active" : "")"
+                                @onclick="@(() => OnToggleAutoBuild(pit: !Draft.AutoPitLane))">Pit 10+</button>
+                        <button type="button" class="cd-seg-btn @(Draft.AutoScenery ? "active" : "")"
+                                @onclick="@(() => OnToggleAutoBuild(scenery: !Draft.AutoScenery))">Scenery</button>
+                    </div>
+                </div>
+            </div>
+        }
+
+        @if (Compiled is not null)
+        {
+            <div class="cd-card-block">
+                <div class="cd-block-title">GEOMETRY TELEMETRY</div>
+                <div class="cd-kv"><span>Track Length</span><strong>@($"{Compiled.LengthMeters:N0} m")</strong></div>
+                <div class="cd-kv"><span>Estimated Turns</span><strong>@Compiled.EstimatedCornerCount</strong></div>
+                <div class="cd-kv"><span>Tightest Radius</span><strong>@(double.IsFinite(Compiled.MinCornerRadiusMeters) ? $"{Compiled.MinCornerRadiusMeters:0.0} m" : "—")</strong></div>
+                <div class="cd-kv"><span>Kerbs / Strips</span><strong>@Compiled.SurfaceStrips.Count</strong></div>
+                <div class="cd-kv"><span>Scenery Props</span><strong>@Compiled.Scenery.Count</strong></div>
+            </div>
+
+            @if (Compiled.Diagnostics.Count > 0)
+            {
+                <div class="cd-card-block cd-diag-block">
+                    <div class="cd-block-title">DIAGNOSTICS (@Compiled.Diagnostics.Count)</div>
+                    @foreach (var d in Compiled.Diagnostics)
+                    {
+                        <button type="button" class="cd-diag-item @(d.Severity == "error" ? "err" : "warn")"
+                                @onclick="@(() => OnDiagnosticClicked.InvokeAsync(d))">
+                            <span class="cd-diag-badge">@d.Code</span>
+                            <span>@d.Message</span>
+                        </button>
+                    }
+                </div>
+            }
+        }
+    </div>
+</aside>
+
+@code {
+    [Parameter] public string ActiveTool { get; set; } = "Select";
+    [Parameter] public TrackDraft? Draft { get; set; }
+    [Parameter] public CompiledTrack? Compiled { get; set; }
+    [Parameter] public Guid? SelectedNodeId { get; set; }
+
+    // Surface strip state
+    [Parameter] public SurfaceMaterial PaintMaterial { get; set; } = SurfaceMaterial.Kerb;
+    [Parameter] public double PaintWidthMeters { get; set; } = 1.1;
+    [Parameter] public EventCallback<SurfaceMaterial> OnPaintMaterialChanged { get; set; }
+    [Parameter] public EventCallback<double> OnPaintWidthChanged { get; set; }
+    [Parameter] public EventCallback OnSuggestApexKerbs { get; set; }
+    [Parameter] public EventCallback<Guid> OnToggleStripLock { get; set; }
+    [Parameter] public EventCallback<Guid> OnDeleteStrip { get; set; }
+
+    // Pit lane callbacks
+    [Parameter] public EventCallback<TrackSide> OnGeneratePit { get; set; }
+    [Parameter] public EventCallback<(double WidthMeters, double SpeedLimitMps)> OnUpdatePitSettings { get; set; }
+    [Parameter] public EventCallback OnRemovePit { get; set; }
+
+    // Markers & sectors
+    [Parameter] public bool PlaceSpeedTrap { get; set; }
+    [Parameter] public string NextMarkerName { get; set; } = string.Empty;
+    [Parameter] public EventCallback<(double S1, double S2)> OnSectorsChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnPlaceModeChanged { get; set; }
+    [Parameter] public EventCallback<string> OnNextMarkerNameChanged { get; set; }
+    [Parameter] public EventCallback<Guid> OnDeleteCorner { get; set; }
+    [Parameter] public EventCallback<Guid> OnDeleteTrap { get; set; }
+
+    // Scenery palette
+    [Parameter] public IReadOnlyList<ListAssetCatalog.SceneryAssetViewModel> SceneryAssets { get; set; } = [];
+    [Parameter] public string? SelectedSceneryAssetId { get; set; }
+    [Parameter] public Guid? SelectedSceneryId { get; set; }
+    [Parameter] public double SceneryScale { get; set; } = 1.0;
+    [Parameter] public bool SceneryAutoAlign { get; set; } = true;
+    [Parameter] public EventCallback<string> OnSelectSceneryAsset { get; set; }
+    [Parameter] public EventCallback<double> OnSceneryScaleChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnSceneryAutoAlignChanged { get; set; }
+    [Parameter] public EventCallback<Guid> OnDeleteScenery { get; set; }
+    [Parameter] public EventCallback OnClearScenery { get; set; }
+
+    // Core node & settings callbacks
+    [Parameter] public EventCallback<(Guid NodeId, double? Width, double Crossfall)> OnNodeGeometryChanged { get; set; }
+    [Parameter] public EventCallback<Guid> OnResetHandlesClicked { get; set; }
+    [Parameter] public EventCallback<Guid> OnDeleteNodeClicked { get; set; }
+    [Parameter] public EventCallback<(string Name, double DefaultWidth, TravelDirection Direction, BankingMode BankingMode)> OnSettingsChanged { get; set; }
+    [Parameter] public EventCallback<(bool AutoKerbs, bool AutoGravel, bool AutoPitLane, bool AutoScenery)> OnAutoBuildChanged { get; set; }
+    [Parameter] public EventCallback<TrackDiagnostic> OnDiagnosticClicked { get; set; }
+
+    private int SelectedNodeIndex =>
+        Draft is null || SelectedNodeId is null ? -1 : Draft.Nodes.FindIndex(n => n.Id == SelectedNodeId.Value);
+
+    private TrackControlNode? SelectedNode =>
+        SelectedNodeIndex >= 0 && Draft is not null ? Draft.Nodes[SelectedNodeIndex] : null;
+
+    private double EffectiveWidth =>
+        SelectedNode?.RoadWidthMeters ?? Draft?.DefaultRoadWidthMeters ?? 12.0;
+
+    private Task OnWidthChanged(ChangeEventArgs e)
+    {
+        if (SelectedNode is null) return Task.CompletedTask;
+        if (!double.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var val))
+            return Task.CompletedTask;
+        return OnNodeGeometryChanged.InvokeAsync((SelectedNode.Id, val, SelectedNode.CrossfallDegrees));
+    }
+
+    private Task OnCrossfallChanged(ChangeEventArgs e)
+    {
+        if (SelectedNode is null) return Task.CompletedTask;
+        if (!double.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var val))
+            return Task.CompletedTask;
+        return OnNodeGeometryChanged.InvokeAsync((SelectedNode.Id, SelectedNode.RoadWidthMeters, val));
+    }
+
+    private Task OnResetHandles() => SelectedNode is null ? Task.CompletedTask : OnResetHandlesClicked.InvokeAsync(SelectedNode.Id);
+    private Task OnDeleteNode() => SelectedNode is null ? Task.CompletedTask : OnDeleteNodeClicked.InvokeAsync(SelectedNode.Id);
+
+    private Task OnNameChanged(ChangeEventArgs e)
+    {
+        if (Draft is null) return Task.CompletedTask;
+        var nextName = e.Value?.ToString()?.Trim();
+        if (string.IsNullOrWhiteSpace(nextName)) return Task.CompletedTask;
+        return OnSettingsChanged.InvokeAsync((nextName, Draft.DefaultRoadWidthMeters, Draft.DrivingDirection, Draft.BankingMode));
+    }
+
+    private Task OnDefaultWidthChanged(ChangeEventArgs e)
+    {
+        if (Draft is null) return Task.CompletedTask;
+        if (!double.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var val))
+            return Task.CompletedTask;
+        return OnSettingsChanged.InvokeAsync((Draft.Name, val, Draft.DrivingDirection, Draft.BankingMode));
+    }
+
+    private Task OnDirectionChanged(TravelDirection dir)
+    {
+        if (Draft is null || Draft.DrivingDirection == dir) return Task.CompletedTask;
+        return OnSettingsChanged.InvokeAsync((Draft.Name, Draft.DefaultRoadWidthMeters, dir, Draft.BankingMode));
+    }
+
+    private Task OnBankingModeChanged(BankingMode mode)
+    {
+        if (Draft is null || Draft.BankingMode == mode) return Task.CompletedTask;
+        return OnSettingsChanged.InvokeAsync((Draft.Name, Draft.DefaultRoadWidthMeters, Draft.DrivingDirection, mode));
+    }
+
+    private Task OnToggleAutoBuild(bool? kerbs = null, bool? gravel = null, bool? pit = null, bool? scenery = null)
+    {
+        if (Draft is null) return Task.CompletedTask;
+        return OnAutoBuildChanged.InvokeAsync((
+            kerbs ?? Draft.AutoKerbs,
+            gravel ?? Draft.AutoGravel,
+            pit ?? Draft.AutoPitLane,
+            scenery ?? Draft.AutoScenery));
+    }
+}

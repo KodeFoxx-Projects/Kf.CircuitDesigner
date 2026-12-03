@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns:ui="clr-namespace:Kf.CircuitDesigner.Presentation.UI.Components;assembly=Kf.CircuitDesigner.Presentation.UI"
+             x:Class="Kf.CircuitDesigner.Presentation.Desktop.MainPage">
+
+    <BlazorWebView x:Name="blazorWebView" HostPage="wwwroot/index.html">
+        <BlazorWebView.RootComponents>
+            <RootComponent Selector="#app" ComponentType="{x:Type ui:Routes}" />
+        </BlazorWebView.RootComponents>
+    </BlazorWebView>
+
+</ContentPage>

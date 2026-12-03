@@ -1,0 +1,24 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/core/">
+    <Project Path="src/core/Kf.CircuitDesigner.Core.Shared/Kf.CircuitDesigner.Core.Shared.csproj" />
+    <Project Path="src/core/Kf.CircuitDesigner.Core.Domain/Kf.CircuitDesigner.Core.Domain.csproj" />
+    <Project Path="src/core/Kf.CircuitDesigner.Core.Application/Kf.CircuitDesigner.Core.Application.csproj" />
+  </Folder>
+  <Folder Name="/src/services/">
+    <Project Path="src/services/Kf.CircuitDesigner.Services.Geometry/Kf.CircuitDesigner.Services.Geometry.csproj" />
+    <Project Path="src/services/Kf.CircuitDesigner.Services.Simulation/Kf.CircuitDesigner.Services.Simulation.csproj" />
+    <Project Path="src/services/Kf.CircuitDesigner.Services.Analysis/Kf.CircuitDesigner.Services.Analysis.csproj" />
+  </Folder>
+  <Folder Name="/src/persistence/">
+    <Project Path="src/persistence/Kf.CircuitDesigner.Persistence.SQLite/Kf.CircuitDesigner.Persistence.SQLite.csproj" />
+  </Folder>
+  <Folder Name="/src/presentation/">
+    <Project Path="src/presentation/Kf.CircuitDesigner.Presentation.UI/Kf.CircuitDesigner.Presentation.UI.csproj" />
+    <Project DefaultStartup="true" Path="src/presentation/Kf.CircuitDesigner.Presentation.Desktop/Kf.CircuitDesigner.Presentation.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Kf.CircuitDesigner.UnitTests/Kf.CircuitDesigner.UnitTests.csproj" />
+    <Project Path="tests/Kf.CircuitDesigner.IntegrationTests/Kf.CircuitDesigner.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

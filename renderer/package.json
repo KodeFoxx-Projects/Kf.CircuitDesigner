@@ -1,0 +1,17 @@
+{
+  "name": "kf-circuit-designer-renderer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --format=iife --global-name=CircuitRenderer --outfile=../src/presentation/Kf.CircuitDesigner.Presentation.UI/wwwroot/renderer/circuit-renderer.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "pixi.js": "^8.10.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0"
+  }
+}

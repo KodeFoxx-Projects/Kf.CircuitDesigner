@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Kf.CircuitDesigner.Core.Shared</RootNamespace>
+    <AssemblyName>Kf.CircuitDesigner.Core.Shared</AssemblyName>
+  </PropertyGroup>
+</Project>

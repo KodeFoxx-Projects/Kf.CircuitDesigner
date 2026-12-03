@@ -1,0 +1,31 @@
+<footer class="cd-bottom-bar">
+    <div class="cd-bar-group">
+        @if (Mode == WorkspaceMode.Design)
+        {
+            <button type="button" class="cd-pill" disabled="@(!CanUndo)" @onclick="OnUndo">↶ Undo</button>
+            <button type="button" class="cd-pill" disabled="@(!CanRedo)" @onclick="OnRedo">↷ Redo</button>
+        }
+        <span class="cd-bar-pill cd-mono">@($"X: {CursorX:+0;-0;0} m · Y: {CursorY:+0;-0;0} m")</span>
+    </div>
+
+    <div class="cd-bar-group">
+        <button type="button" class="cd-pill" @onclick="@(() => OnZoom.InvokeAsync(1 / 1.25))">−</button>
+        <button type="button" class="cd-pill active" @onclick="OnFitTrack">Fit Track (F)</button>
+        <button type="button" class="cd-pill" @onclick="@(() => OnZoom.InvokeAsync(1.25))">+</button>
+        <button type="button" class="cd-pill" @onclick="OnBackToPaddock">&larr; Paddock</button>
+    </div>
+</footer>
+
+@code {
+    [Parameter] public WorkspaceMode Mode { get; set; }
+    [Parameter] public bool CanUndo { get; set; }
+    [Parameter] public bool CanRedo { get; set; }
+    [Parameter] public double CursorX { get; set; }
+    [Parameter] public double CursorY { get; set; }
+
+    [Parameter] public EventCallback OnUndo { get; set; }
+    [Parameter] public EventCallback OnRedo { get; set; }
+    [Parameter] public EventCallback<double> OnZoom { get; set; }
+    [Parameter] public EventCallback OnFitTrack { get; set; }
+    [Parameter] public EventCallback OnBackToPaddock { get; set; }
+}

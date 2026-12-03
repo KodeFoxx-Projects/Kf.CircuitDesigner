@@ -1,0 +1,107 @@
+<aside class="cd-tool-rail">
+    @if (Mode == WorkspaceMode.Design)
+    {
+        <div class="cd-rail-label">TRACK</div>
+        <button type="button" class="cd-tool-btn @(ActiveTool == "Select" ? "active" : "")" title="Select & Drag Nodes (V)" @onclick="@(() => OnSelectTool.InvokeAsync("Select"))">
+            <span class="cd-tool-key">V</span><span class="cd-tool-name">Select</span>
+        </button>
+        <button type="button" class="cd-tool-btn @(ActiveTool == "DrawSpline" ? "active" : "")" title="Click to Insert Node (D)" @onclick="@(() => OnSelectTool.InvokeAsync("DrawSpline"))">
+            <span class="cd-tool-key">D</span><span class="cd-tool-name">Add Node</span>
+        </button>
+        <button type="button" class="cd-tool-btn @(ActiveTool == "Tangent" ? "active" : "")" title="Show All Bezier Handles (B)" @onclick="@(() => OnSelectTool.InvokeAsync("Tangent"))">
+            <span class="cd-tool-key">B</span><span class="cd-tool-name">Curves</span>
+        </button>
+
+        <div class="cd-rail-label" style="margin-top: 4px;">BUILD</div>
+        <button type="button" class="cd-tool-btn @(ActiveTool == "KerbPaint" ? "active" : "")" title="Paint Kerbs & Runoff (K)" @onclick="@(() => OnSelectTool.InvokeAsync("KerbPaint"))">
+            <span class="cd-tool-key">K</span><span class="cd-tool-name">Kerbs</span>
+        </button>
+        <button type="button" class="cd-tool-btn @(ActiveTool == "PitLane" ? "active" : "")" title="Pit Lane Authoring (P)" @onclick="@(() => OnSelectTool.InvokeAsync("PitLane"))">
+            <span class="cd-tool-key">P</span><span class="cd-tool-name">Pit Lane</span>
+        </button>
+        <button type="button" class="cd-tool-btn @(ActiveTool == "Markers" ? "active" : "")" title="Sectors, Corners & Speed Traps (M)" @onclick="@(() => OnSelectTool.InvokeAsync("Markers"))">
+            <span class="cd-tool-key">M</span><span class="cd-tool-name">Markers</span>
+        </button>
+        <button type="button" class="cd-tool-btn @(ActiveTool == "Scenery" ? "active" : "")" title="Trackside Props & Barriers (T)" @onclick="@(() => OnSelectTool.InvokeAsync("Scenery"))">
+            <span class="cd-tool-key">T</span><span class="cd-tool-name">Scenery</span>
+        </button>
+
+        <div class="cd-rail-label" style="margin-top: 4px;">VIEW</div>
+        <button type="button" class="cd-tool-btn @(ShowRacingLine ? "active" : "")" title="Toggle Live Optimal Racing Line (R)" @onclick="OnToggleRacingLine">
+            <span class="cd-tool-key">R</span><span class="cd-tool-name">Line</span>
+        </button>
+        <button type="button" class="cd-tool-btn @(ShowCurvatureComb ? "active" : "")" title="Toggle Curvature Comb (C)" @onclick="OnToggleCurvatureComb">
+            <span class="cd-tool-key">C</span><span class="cd-tool-name">Comb</span>
+        </button>
+        <button type="button" class="cd-tool-btn @(ShowGrid ? "active" : "")" title="Toggle World Grid (G)" @onclick="OnToggleGrid">
+            <span class="cd-tool-key">G</span><span class="cd-tool-name">Grid</span>
+        </button>
+        <button type="button" class="cd-tool-btn @(SnapToGrid ? "active" : "")" title="Snap Nodes to 5 m Grid" @onclick="OnToggleSnap">
+            <span class="cd-tool-key">5m</span><span class="cd-tool-name">Snap</span>
+        </button>
+    }
+    else if (Mode == WorkspaceMode.HotlapLab)
+    {
+        <div class="cd-rail-label">LINES</div>
+        <button type="button"
+                class="cd-tool-btn @(ActiveObjective == RacingLineObjective.MinimumTime ? "active" : "")"
+                title="Time-Optimal Racing Line (discovers late apexes)"
+                @onclick="@(() => OnSelectObjective.InvokeAsync(RacingLineObjective.MinimumTime))">
+            <span class="cd-tool-key">T</span><span class="cd-tool-name">Time-Opt</span>
+        </button>
+        <button type="button"
+                class="cd-tool-btn @(ActiveObjective == RacingLineObjective.MinimumCurvature ? "active" : "")"
+                title="Periodic C² Minimum-Curvature QP Line"
+                @onclick="@(() => OnSelectObjective.InvokeAsync(RacingLineObjective.MinimumCurvature))">
+            <span class="cd-tool-key">K</span><span class="cd-tool-name">Min-Curv</span>
+        </button>
+        <button type="button"
+                class="cd-tool-btn @(ActiveObjective == RacingLineObjective.EmpiricalLearned ? "active" : "")"
+                title="Empirical Closed-Loop Learned Line (from clean 120 Hz laps)"
+                @onclick="@(() => OnSelectObjective.InvokeAsync(RacingLineObjective.EmpiricalLearned))">
+            <span class="cd-tool-key">L</span><span class="cd-tool-name">Learned</span>
+        </button>
+        <button type="button"
+                class="cd-tool-btn @(ActiveObjective == RacingLineObjective.Centreline ? "active" : "")"
+                title="Centreline Baseline"
+                @onclick="@(() => OnSelectObjective.InvokeAsync(RacingLineObjective.Centreline))">
+            <span class="cd-tool-key">0</span><span class="cd-tool-name">Centre</span>
+        </button>
+        <div class="cd-rail-label" style="margin-top: 4px;">VIEW</div>
+        <button type="button"
+                class="cd-tool-btn @(ShowCurvatureComb ? "active" : "")"
+                title="Toggle Curvature Comb (C)"
+                @onclick="OnToggleCurvatureComb">
+            <span class="cd-tool-key">C</span><span class="cd-tool-name">Comb</span>
+        </button>
+        <button type="button"
+                class="cd-tool-btn @(ShowGrid ? "active" : "")"
+                title="Toggle World Grid (G)"
+                @onclick="OnToggleGrid">
+            <span class="cd-tool-key">G</span><span class="cd-tool-name">Grid</span>
+        </button>
+    }
+    else
+    {
+        <div class="cd-rail-label">RACE</div>
+        <button type="button" class="cd-tool-btn active"><span class="cd-tool-key">G</span><span class="cd-tool-name">Grid</span></button>
+        <button type="button" class="cd-tool-btn"><span class="cd-tool-key">T</span><span class="cd-tool-name">Tower</span></button>
+    }
+</aside>
+
+@code {
+    [Parameter] public WorkspaceMode Mode { get; set; }
+    [Parameter] public string ActiveTool { get; set; } = "Select";
+    [Parameter] public bool ShowRacingLine { get; set; }
+    [Parameter] public bool ShowCurvatureComb { get; set; }
+    [Parameter] public bool ShowGrid { get; set; }
+    [Parameter] public bool SnapToGrid { get; set; }
+    [Parameter] public RacingLineObjective ActiveObjective { get; set; } = RacingLineObjective.MinimumTime;
+
+    [Parameter] public EventCallback<string> OnSelectTool { get; set; }
+    [Parameter] public EventCallback<RacingLineObjective> OnSelectObjective { get; set; }
+    [Parameter] public EventCallback OnToggleRacingLine { get; set; }
+    [Parameter] public EventCallback OnToggleCurvatureComb { get; set; }
+    [Parameter] public EventCallback OnToggleGrid { get; set; }
+    [Parameter] public EventCallback OnToggleSnap { get; set; }
+}

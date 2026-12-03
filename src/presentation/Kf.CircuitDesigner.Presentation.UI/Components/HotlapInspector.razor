@@ -1,0 +1,486 @@
+@using System.Globalization
+@using System.Text
+
+<aside class="cd-inspector">
+    <div class="cd-inspector-head">
+        <span class="cd-kicker">HOTLAP LAB · 120 HZ PHYSICS &amp; LINE</span>
+        <h3>@ActiveVehicleName</h3>
+    </div>
+
+    <div class="cd-inspector-body">
+        <div class="cd-field">
+            <label>Session Program &amp; Stint Length</label>
+            <div class="cd-seg-row" style="margin-bottom:6px;">
+                <button type="button"
+                        class="cd-seg-btn @(ProgramMode == HotlapProgramMode.Reconnaissance ? "active" : "")"
+                        title="Sighting laps · early braking &amp; line discovery (Safe 86%)"
+                        @onclick="@(() => OnProgramModeChanged.InvokeAsync(HotlapProgramMode.Reconnaissance))">
+                    Recon
+                </button>
+                <button type="button"
+                        class="cd-seg-btn @(ProgramMode == HotlapProgramMode.LongRun ? "active" : "")"
+                        title="Multi-lap consistent stint for telemetry &amp; braking analysis (Balanced 94%)"
+                        @onclick="@(() => OnProgramModeChanged.InvokeAsync(HotlapProgramMode.LongRun))">
+                    Long Run
+                </button>
+                <button type="button"
+                        class="cd-seg-btn @(ProgramMode == HotlapProgramMode.QualifyingPush ? "active" : "")"
+                        title="Full attack qualifying push on optimal line (Push 98.5%)"
+                        @onclick="@(() => OnProgramModeChanged.InvokeAsync(HotlapProgramMode.QualifyingPush))">
+                    Quali Push
+                </button>
+            </div>
+            <div class="cd-seg-row">
+                @foreach (var laps in new[] { 2, 3, 5, 10 })
+                {
+                    <button type="button"
+                            class="cd-seg-btn @(TargetLaps == laps ? "active" : "")"
+                            @onclick="@(() => OnTargetLapsChanged.InvokeAsync(laps))">
+                        @($"{laps}L")
+                    </button>
+                }
+            </div>
+        </div>
+
+        <div class="cd-sim-controls">
+            @if (LiveSnapshot is { IsRaceMode: false, Cars.Count: > 0 })
+            {
+                <button type="button" class="cd-cta-red" style="flex:1;" @onclick="OnTogglePlayPause">
+                    @(LiveSnapshot.IsRunning ? "PAUSE" : "DRIVE")
+                </button>
+                <button type="button" class="cd-btn-outline" title="Step 1 physics tick (1/120 s)" @onclick="OnStepTick">STEP</button>
+                <button type="button" class="cd-btn-outline" @onclick="OnStartHotlap">RESET</button>
+            }
+            else
+            {
+                <button type="button" class="cd-cta-red" style="flex:1;" @onclick="OnStartHotlap">
+                    DRIVE HOTLAP (120 HZ)
+                </button>
+            }
+        </div>
+
+        <div class="cd-sim-toolbar">
+            <div class="cd-seg-row" style="flex:1;">
+                @foreach (var rate in new[] { 0.5, 1.0, 2.0, 4.0 })
+                {
+                    <button type="button"
+                            class="cd-seg-btn @(Math.Abs(PlaybackRate - rate) < 0.05 ? "active" : "")"
+                            @onclick="@(() => OnPlaybackRateChanged.InvokeAsync(rate))">
+                        @($"{rate:0.#}×")
+                    </button>
+                }
+            </div>
+            <button type="button"
+                    class="cd-seg-btn @(FollowCamera ? "active" : "")"
+                    title="Follow car camera"
+                    @onclick="@(() => OnFollowCameraChanged.InvokeAsync(!FollowCamera))">
+                Cam
+            </button>
+        </div>
+
+        @if (LiveCar is not null)
+        {
+            <div class="cd-live-hud">
+                <div class="cd-hud-speed">
+                    <span class="cd-hud-num">@($"{UnitConversions.MpsToKmh(LiveCar.SpeedMps):0}")</span>
+                    <span class="cd-hud-unit">KM/H · G@(LiveCar.Gear)</span>
+                </div>
+                <div class="cd-hud-bars">
+                    <div class="cd-bar-row">
+                        <span>THR</span>
+                        <div class="cd-bar-track"><div class="cd-bar-fill thr" style="width:@($"{LiveCar.Throttle * 100:0}%")"></div></div>
+                    </div>
+                    <div class="cd-bar-row">
+                        <span>BRK</span>
+                        <div class="cd-bar-track"><div class="cd-bar-fill brk" style="width:@($"{LiveCar.Brake * 100:0}%")"></div></div>
+                    </div>
+                    <div class="cd-bar-row">
+                        <span>TYR</span>
+                        <div class="cd-bar-track"><div class="cd-bar-fill tyr" style="width:@($"{LiveCar.TyreUtilization * 100:0}%")"></div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="cd-driver-brain">
+                <div class="cd-brain-top">
+                    <span class="cd-brain-phase @PhaseCss(LiveCar.DriverPhase)">@LiveCar.DriverPhase</span>
+                    <span class="cd-brain-mode">@ActiveProgramSummary(LiveCar.ActiveStrategy)</span>
+                </div>
+                <div class="cd-brain-reason">@LiveCar.DriverDecision</div>
+            </div>
+
+            <div class="cd-kv-grid" style="margin-bottom:8px;">
+                <div class="cd-kv"><span>Live Lap</span><strong>@FormatLapTime(LiveCar.CurrentLapTimeSeconds)</strong></div>
+                <div class="cd-kv"><span>Best Lap</span><strong>@(LiveCar.BestLapTimeSeconds.HasValue ? FormatLapTime(LiveCar.BestLapTimeSeconds.Value) : "—")</strong></div>
+                <div class="cd-kv"><span>Lat / Long</span><strong>@($"{LiveCar.LatG:+0.0;-0.0;0.0}g / {LiveCar.LongG:+0.0;-0.0;0.0}g")</strong></div>
+                <div class="cd-kv"><span>Tyre Grip</span><strong>@($"{LiveCar.TyreCondition * 100:0}%")</strong></div>
+                <div class="cd-kv">
+                    <span>Ghost Delta</span>
+                    <strong style="color:@(LiveSnapshot?.Ghost is { DeltaSeconds: < 0 } ? "#4ade80" : "#f8fafc")">
+                        @(LiveSnapshot?.Ghost is not null ? $"{LiveSnapshot.Ghost.DeltaSeconds:+0.00;-0.00;0.00}s" : LiveCar.Surface.ToString())
+                    </strong>
+                </div>
+                <div class="cd-kv"><span>Driver</span><strong>@LiveCar.Code</strong></div>
+            </div>
+
+            @if (LiveSnapshot is { ActiveLapTelemetry.Count: >= 4 } && TrackLengthMeters > 20)
+            {
+                <div class="cd-telem-chart-box">
+                    <div class="cd-telem-chart-head">
+                        <span>LIVE TELEMETRY (SPEED · THR · BRK)</span>
+                        <span>@(LiveSnapshot.ActiveLapTelemetry.Count) PTS</span>
+                    </div>
+                    <svg class="cd-telem-svg" viewBox="0 0 260 66" preserveAspectRatio="none">
+                        <path d="@BuildTelemetryPath(LiveSnapshot.ActiveLapTelemetry, TrackLengthMeters, p => p.Throttle, 1.0)"
+                              fill="none" stroke="rgba(34,197,94,0.45)" stroke-width="1.4" />
+                        <path d="@BuildTelemetryPath(LiveSnapshot.ActiveLapTelemetry, TrackLengthMeters, p => p.Brake, 1.0)"
+                              fill="none" stroke="rgba(239,68,68,0.55)" stroke-width="1.4" />
+                        <path d="@BuildTelemetryPath(LiveSnapshot.ActiveLapTelemetry, TrackLengthMeters, p => p.SpeedMps, Math.Max(30.0, ActiveTrajectory?.TopSpeedMps ?? 80.0))"
+                              fill="none" stroke="#38bdf8" stroke-width="2.0" />
+                    </svg>
+                </div>
+            }
+        }
+
+        <DriverProfileSelector Drivers="Drivers"
+                               SelectedDriverId="@SelectedDriverId"
+                               OnDriverSelected="OnDriverSelected"
+                               OnCreateDriver="OnCreateDriver"
+                               OnDeleteDriver="OnDeleteDriver" />
+
+        <div class="cd-field">
+            <label>Vehicle Class</label>
+            <div class="cd-chip-grid">
+                @foreach (var car in Vehicles)
+                {
+                    var isSelected = string.Equals(car.Profile.Id, SelectedVehicleId, StringComparison.OrdinalIgnoreCase);
+                    <button type="button"
+                            class="cd-seg-btn @(isSelected ? "active" : "")"
+                            @onclick="@(() => OnVehicleSelected.InvokeAsync(car.Profile.Id))">
+                        @car.Profile.Name
+                    </button>
+                }
+            </div>
+        </div>
+
+        <div class="cd-field">
+            <label>Driver Strategy (Honest Grip Margin)</label>
+            <div class="cd-seg-row">
+                @foreach (var strat in Strategies)
+                {
+                    <button type="button"
+                            class="cd-seg-btn @(Strategy == strat.Value ? "active" : "")"
+                            title="@strat.Tooltip"
+                            @onclick="@(() => OnStrategyChanged.InvokeAsync(strat.Value))">
+                        @strat.Label
+                    </button>
+                }
+            </div>
+        </div>
+
+        <div class="cd-field">
+            <label>Track Surface &amp; Line Learning</label>
+            <div class="cd-seg-row" style="margin-bottom:6px;">
+                <button type="button"
+                        class="cd-seg-btn @(SurfaceCondition == TrackSurfaceCondition.Dry ? "active" : "")"
+                        title="Dry asphalt (100% physical peak grip)"
+                        @onclick="@(() => OnSurfaceConditionChanged.InvokeAsync(TrackSurfaceCondition.Dry))">
+                    Dry
+                </button>
+                <button type="button"
+                        class="cd-seg-btn @(SurfaceCondition == TrackSurfaceCondition.Damp ? "active" : "")"
+                        title="Damp track (86% grip, slicker painted kerbs)"
+                        @onclick="@(() => OnSurfaceConditionChanged.InvokeAsync(TrackSurfaceCondition.Damp))">
+                    Damp
+                </button>
+                <button type="button"
+                        class="cd-seg-btn @(SurfaceCondition == TrackSurfaceCondition.Wet ? "active" : "")"
+                        title="Wet track (72% grip, very slick painted kerbs — learns wet off-kerb line)"
+                        @onclick="@(() => OnSurfaceConditionChanged.InvokeAsync(TrackSurfaceCondition.Wet))">
+                    Wet
+                </button>
+                <button type="button"
+                        class="cd-seg-btn @(AutoLearn ? "active" : "")"
+                        title="Closed-loop empirical learning from clean 120 Hz laps (Levels 1–3)"
+                        @onclick="@(() => OnAutoLearnChanged.InvokeAsync(!AutoLearn))">
+                    @(AutoLearn ? "Learn ON" : "Learn OFF")
+                </button>
+            </div>
+        </div>
+
+        <div class="cd-field">
+            <label>Line Objective</label>
+            <div class="cd-seg-row">
+                <button type="button"
+                        class="cd-seg-btn @(Objective == RacingLineObjective.MinimumTime ? "active" : "")"
+                        @onclick="@(() => OnObjectiveChanged.InvokeAsync(RacingLineObjective.MinimumTime))">
+                    Time-Opt
+                </button>
+                <button type="button"
+                        class="cd-seg-btn @(Objective == RacingLineObjective.MinimumCurvature ? "active" : "")"
+                        @onclick="@(() => OnObjectiveChanged.InvokeAsync(RacingLineObjective.MinimumCurvature))">
+                    Min-Curv
+                </button>
+                <button type="button"
+                        class="cd-seg-btn @(Objective == RacingLineObjective.EmpiricalLearned ? "active" : "")"
+                        title="Closed-loop line learned from clean 120 Hz laps"
+                        @onclick="@(() => OnObjectiveChanged.InvokeAsync(RacingLineObjective.EmpiricalLearned))">
+                    Learned
+                </button>
+                <button type="button"
+                        class="cd-seg-btn @(Objective == RacingLineObjective.Centreline ? "active" : "")"
+                        @onclick="@(() => OnObjectiveChanged.InvokeAsync(RacingLineObjective.Centreline))">
+                    Centre
+                </button>
+            </div>
+        </div>
+
+        @if (ActiveLearnedProfile is not null || LiveSnapshot?.LearningFeedback is not null)
+        {
+            var fb = LiveSnapshot?.LearningFeedback;
+            var prof = ActiveLearnedProfile;
+            var cleanCount = fb?.CleanLapsAnalyzed ?? prof?.CleanLapsAnalyzed ?? 0;
+            var updatesCount = fb?.AcceptedCornerUpdates ?? prof?.AcceptedCornerUpdates ?? 0;
+            var rejectedCount = fb?.RejectedLapsCount ?? prof?.RejectedLapsCount ?? 0;
+            var bestReal = fb?.BestRealizedLapSeconds ?? (prof is { BestRealizedLapSeconds: > 0 } ? prof.BestRealizedLapSeconds : (double?)null);
+            var compBest = fb?.CompositeBestLapSeconds ?? (prof is { CompositeBestLapSeconds: > 0 } ? prof.CompositeBestLapSeconds : (double?)null);
+            var activeCirc = fb?.ActiveCircumstance ?? prof?.Circumstance ?? TrajectoryCircumstance.DryQualifying;
+            var insights = fb is { TopCornerInsights.Count: > 0 } ? fb.TopCornerInsights : (prof?.CornerInsights.OrderBy(c => c.TimeDeltaSeconds).Take(4).ToArray() ?? []);
+            var passCount = fb?.ValidatedPassingArcCount ?? ValidatedPassingArcCount;
+
+            <div class="cd-learn-card">
+                <div class="cd-learn-head">
+                    <span class="cd-learn-badge">@CircumstanceLabel(activeCirc)</span>
+                    <span class="cd-learn-stats">@cleanCount CLEAN · @updatesCount UPD @(rejectedCount > 0 ? $"· {rejectedCount} REJ" : "")</span>
+                </div>
+                <div class="cd-learn-status">@(fb?.LastStatusMessage ?? (cleanCount > 0 ? $"Loaded learned line ({cleanCount} clean laps · {passCount} race pass arcs)." : "Run clean laps to learn faster corner trajectories."))</div>
+                @if (bestReal.HasValue)
+                {
+                    <div class="cd-kv-grid" style="margin-top:6px;margin-bottom:4px;">
+                        <div class="cd-kv"><span>Best Realized</span><strong style="color:#fbbf24;">@FormatLapTime(bestReal.Value)</strong></div>
+                        <div class="cd-kv"><span>Composite Best</span><strong style="color:#4ade80;">@(compBest.HasValue ? FormatLapTime(compBest.Value) : "—")</strong></div>
+                    </div>
+                }
+                @if (insights.Count > 0)
+                {
+                    <div class="cd-learn-insights">
+                        @foreach (var ins in insights)
+                        {
+                            <div class="cd-learn-insight-row">@ins.Summary</div>
+                        }
+                    </div>
+                }
+                <div class="cd-learn-footer">
+                    <label class="cd-check-row" style="margin:0;">
+                        <input type="checkbox" checked="@ShowLearnedOverlay" @onchange="HandleLearnedOverlayChanged" />
+                        <span>Gold learned overlay</span>
+                    </label>
+                    @if (cleanCount > 0 || passCount > 0)
+                    {
+                        <button type="button" class="cd-sm-btn cd-sm-danger" @onclick="OnResetLearned">Reset</button>
+                    }
+                </div>
+            </div>
+        }
+
+        @if (ActiveTrajectory is not null && Comparison is not null)
+        {
+            <div class="cd-lap-hero">
+                <span class="cd-lap-hero-label">PREDICTED OPTIMAL LAP</span>
+                <div class="cd-lap-hero-time">@FormatLapTime(ActiveTrajectory.PredictedLapTimeSeconds)</div>
+                <div class="cd-lap-deltas">
+                    @{
+                        var vsCenter = ActiveTrajectory.PredictedLapTimeSeconds - Comparison.Centreline.PredictedLapTimeSeconds;
+                        var vsMinCurv = ActiveTrajectory.PredictedLapTimeSeconds - Comparison.MinimumCurvature.PredictedLapTimeSeconds;
+                    }
+                    <span class="cd-delta @(vsCenter < -0.005 ? "fast" : "")">
+                        @(vsCenter <= 0 ? $"{vsCenter:0.00}s" : $"+{vsCenter:0.00}s") vs Centre
+                    </span>
+                    @if (Objective == RacingLineObjective.MinimumTime)
+                    {
+                        <span class="cd-delta @(vsMinCurv < -0.005 ? "fast" : "")">
+                            @(vsMinCurv <= 0 ? $"{vsMinCurv:0.000}s" : $"+{vsMinCurv:0.000}s") vs Min-Curv
+                        </span>
+                    }
+                </div>
+            </div>
+
+            @if (ActiveTrajectory.SectorTimesSeconds.Count == 3)
+            {
+                <div class="cd-sector-splits">
+                    <div class="cd-sector-box s1">
+                        <span>S1</span>
+                        <strong>@($"{ActiveTrajectory.SectorTimesSeconds[0]:0.000}s")</strong>
+                    </div>
+                    <div class="cd-sector-box s2">
+                        <span>S2</span>
+                        <strong>@($"{ActiveTrajectory.SectorTimesSeconds[1]:0.000}s")</strong>
+                    </div>
+                    <div class="cd-sector-box s3">
+                        <span>S3</span>
+                        <strong>@($"{ActiveTrajectory.SectorTimesSeconds[2]:0.000}s")</strong>
+                    </div>
+                </div>
+            }
+
+            <div class="cd-kv-grid">
+                <div class="cd-kv"><span>Top Speed</span><strong>@($"{UnitConversions.MpsToKmh(ActiveTrajectory.TopSpeedMps):0} km/h")</strong></div>
+                <div class="cd-kv"><span>Min Apex</span><strong>@($"{UnitConversions.MpsToKmh(ActiveTrajectory.MinCornerSpeedMps):0} km/h")</strong></div>
+                <div class="cd-kv"><span>Peak Lateral</span><strong>@($"{ActiveTrajectory.PeakLateralG:0.00} g")</strong></div>
+                <div class="cd-kv"><span>Peak Braking</span><strong>@($"{ActiveTrajectory.PeakBrakingG:0.00} g")</strong></div>
+            </div>
+
+            <div class="cd-toggle-stack">
+                <label class="cd-check-row">
+                    <input type="checkbox" checked="@ShowComparisonLine" @onchange="HandleCompareChanged" />
+                    <span>Show dashed Min-Curvature reference</span>
+                </label>
+                <label class="cd-check-row">
+                    <input type="checkbox" checked="@ShowMarkers" @onchange="HandleMarkersChanged" />
+                    <span>Show Braking (BRK) &amp; Apex speed tags</span>
+                </label>
+            </div>
+        }
+    </div>
+</aside>
+
+@code {
+    [Parameter] public IReadOnlyList<VehicleProfileDescriptor> Vehicles { get; set; } = [];
+    [Parameter] public string SelectedVehicleId { get; set; } = string.Empty;
+    [Parameter] public IReadOnlyList<DriverProfile> Drivers { get; set; } = [];
+    [Parameter] public string SelectedDriverId { get; set; } = DriverProfileCatalog.PredictableId;
+    [Parameter] public HotlapProgramMode ProgramMode { get; set; } = HotlapProgramMode.QualifyingPush;
+    [Parameter] public int TargetLaps { get; set; } = 3;
+    [Parameter] public DriverStrategy Strategy { get; set; } = DriverStrategy.Balanced;
+    [Parameter] public RacingLineObjective Objective { get; set; } = RacingLineObjective.MinimumTime;
+    [Parameter] public RacingLineComparison? Comparison { get; set; }
+    [Parameter] public TrackSurfaceCondition SurfaceCondition { get; set; } = TrackSurfaceCondition.Dry;
+    [Parameter] public bool AutoLearn { get; set; } = true;
+    [Parameter] public bool ShowLearnedOverlay { get; set; } = true;
+    [Parameter] public LearnedTrajectoryProfile? ActiveLearnedProfile { get; set; }
+    [Parameter] public int ValidatedPassingArcCount { get; set; }
+    [Parameter] public bool ShowComparisonLine { get; set; } = true;
+    [Parameter] public bool ShowMarkers { get; set; } = true;
+    [Parameter] public double TrackLengthMeters { get; set; }
+    [Parameter] public double PlaybackRate { get; set; } = 1.0;
+    [Parameter] public bool FollowCamera { get; set; }
+    [Parameter] public SimulationSessionSnapshot? LiveSnapshot { get; set; }
+
+    [Parameter] public EventCallback<string> OnVehicleSelected { get; set; }
+    [Parameter] public EventCallback<string> OnDriverSelected { get; set; }
+    [Parameter] public EventCallback<SaveDriverProfile.Command> OnCreateDriver { get; set; }
+    [Parameter] public EventCallback<string> OnDeleteDriver { get; set; }
+    [Parameter] public EventCallback<HotlapProgramMode> OnProgramModeChanged { get; set; }
+    [Parameter] public EventCallback<int> OnTargetLapsChanged { get; set; }
+    [Parameter] public EventCallback<DriverStrategy> OnStrategyChanged { get; set; }
+    [Parameter] public EventCallback<RacingLineObjective> OnObjectiveChanged { get; set; }
+    [Parameter] public EventCallback<TrackSurfaceCondition> OnSurfaceConditionChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnAutoLearnChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnShowLearnedOverlayChanged { get; set; }
+    [Parameter] public EventCallback OnResetLearned { get; set; }
+    [Parameter] public EventCallback<bool> OnShowComparisonChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnShowMarkersChanged { get; set; }
+    [Parameter] public EventCallback OnStartHotlap { get; set; }
+    [Parameter] public EventCallback OnTogglePlayPause { get; set; }
+    [Parameter] public EventCallback OnStepTick { get; set; }
+    [Parameter] public EventCallback<double> OnPlaybackRateChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnFollowCameraChanged { get; set; }
+
+    private static readonly (DriverStrategy Value, string Label, string Tooltip)[] Strategies =
+    [
+        (DriverStrategy.Safe, "Safe", "86% tyre grip utilisation · 0.65 m edge buffer"),
+        (DriverStrategy.Balanced, "Bal", "94% tyre grip utilisation · 0.40 m edge buffer"),
+        (DriverStrategy.Push, "Push", "98.5% tyre grip utilisation · aggressive kerb clip"),
+        (DriverStrategy.Limit, "Limit", "100% tyre grip utilisation · zero grip inflation")
+    ];
+
+    private string ActiveVehicleName =>
+        Vehicles.FirstOrDefault(v => string.Equals(v.Profile.Id, SelectedVehicleId, StringComparison.OrdinalIgnoreCase))?.Profile.Name
+        ?? "Vehicle";
+
+    private CarFrameSnapshot? LiveCar =>
+        LiveSnapshot is { IsRaceMode: false, Cars.Count: > 0 } ? LiveSnapshot.Cars[0] : null;
+
+    private PlannedTrajectory? ActiveTrajectory => Comparison is null
+        ? null
+        : Objective switch
+        {
+            RacingLineObjective.Centreline => Comparison.Centreline,
+            RacingLineObjective.MinimumCurvature => Comparison.MinimumCurvature,
+            RacingLineObjective.EmpiricalLearned when ActiveLearnedProfile is { CleanLapsAnalyzed: > 0 } => ActiveLearnedProfile.LearnedTrajectory,
+            _ => Comparison.MinimumTime
+        };
+
+    private Task HandleCompareChanged(ChangeEventArgs e) =>
+        OnShowComparisonChanged.InvokeAsync(e.Value is bool b && b);
+
+    private Task HandleMarkersChanged(ChangeEventArgs e) =>
+        OnShowMarkersChanged.InvokeAsync(e.Value is bool b && b);
+
+    private Task HandleLearnedOverlayChanged(ChangeEventArgs e) =>
+        OnShowLearnedOverlayChanged.InvokeAsync(e.Value is bool b && b);
+
+    private static string CircumstanceLabel(TrajectoryCircumstance circ) => circ switch
+    {
+        TrajectoryCircumstance.DryWornTyres => "WORN TYRES",
+        TrajectoryCircumstance.WetTrack => "WET TRACK",
+        TrajectoryCircumstance.RaceTrafficAlternate => "RACE ALT",
+        _ => "DRY QUALI"
+    };
+
+    private static string BuildTelemetryPath(
+        IReadOnlyList<TelemetryPoint> pts,
+        double trackLen,
+        Func<TelemetryPoint, double> selector,
+        double maxValue)
+    {
+        var sb = new StringBuilder();
+        var stride = Math.Max(1, pts.Count / 90);
+        var first = true;
+        for (var i = 0; i < pts.Count; i += stride)
+        {
+            var p = pts[i];
+            var x = Math.Clamp(p.SMeters / Math.Max(1.0, trackLen), 0.0, 1.0) * 260.0;
+            var normY = Math.Clamp(selector(p) / Math.Max(1e-4, maxValue), 0.0, 1.0);
+            var y = 62.0 - normY * 56.0;
+            sb.Append(first ? 'M' : 'L');
+            sb.AppendFormat(CultureInfo.InvariantCulture, " {0:F1} {1:F1} ", x, y);
+            first = false;
+        }
+        return sb.ToString();
+    }
+
+    private static string PhaseCss(string phase) => phase switch
+    {
+        "HARD BRAKE" or "TRAIL BRAKE" => "brake",
+        "APEX CLIP" => "apex",
+        "TRACTION CTRL" or "RECOVER" => "warn",
+        "FULL THROTTLE" => "push",
+        _ => "neutral"
+    };
+
+    private string ActiveProgramSummary(DriverStrategy strategy)
+    {
+        var prog = ProgramMode switch
+        {
+            HotlapProgramMode.Reconnaissance => "RECON",
+            HotlapProgramMode.LongRun => "LONG RUN",
+            _ => "QUALI PUSH"
+        };
+        var grip = strategy switch
+        {
+            DriverStrategy.Safe => "Safe 86%",
+            DriverStrategy.Balanced => "Bal 94%",
+            DriverStrategy.Push => "Push 98.5%",
+            _ => "Limit 100%"
+        };
+        return $"{prog} · {grip}";
+    }
+
+    private static string FormatLapTime(double seconds)
+    {
+        if (seconds <= 0 || double.IsNaN(seconds) || double.IsInfinity(seconds)) return "—";
+        var mins = (int)(seconds / 60.0);
+        var rem = seconds - mins * 60.0;
+        return mins > 0 ? $"{mins}:{rem:00.000}" : $"{rem:0.000}s";
+    }
+}

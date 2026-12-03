@@ -1,0 +1,71 @@
+<div class="cd-card-block cd-node-block">
+    <div class="cd-block-head">
+        <span class="cd-block-title">KERBS &amp; RUNOFF PAINT</span>
+        <span class="cd-coord-mini">Drag along road edge</span>
+    </div>
+
+    <div class="cd-control-row">
+        <span class="cd-field-label">Material</span>
+        <div class="cd-seg-group">
+            <button type="button" class="cd-seg-btn @(ActiveMaterial == SurfaceMaterial.Kerb ? "active" : "")" @onclick="@(() => OnMaterialChanged.InvokeAsync(SurfaceMaterial.Kerb))">Kerb</button>
+            <button type="button" class="cd-seg-btn @(ActiveMaterial == SurfaceMaterial.Gravel ? "active" : "")" @onclick="@(() => OnMaterialChanged.InvokeAsync(SurfaceMaterial.Gravel))">Gravel</button>
+            <button type="button" class="cd-seg-btn @(ActiveMaterial == SurfaceMaterial.Asphalt ? "active" : "")" @onclick="@(() => OnMaterialChanged.InvokeAsync(SurfaceMaterial.Asphalt))">Runoff</button>
+            <button type="button" class="cd-seg-btn @(ActiveMaterial == SurfaceMaterial.Grass ? "active" : "")" @onclick="@(() => OnMaterialChanged.InvokeAsync(SurfaceMaterial.Grass))">Grass</button>
+        </div>
+    </div>
+
+    <div class="cd-control-row">
+        <div class="cd-control-label">
+            <span>Strip Width</span>
+            <strong>@($"{PaintWidthMeters:0.0} m")</strong>
+        </div>
+        <input type="range"
+               class="cd-slider"
+               min="0.8"
+               max="@(ActiveMaterial == SurfaceMaterial.Kerb ? "2.4" : "14.0")"
+               step="0.2"
+               value="@PaintWidthMeters.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+               @onchange="OnWidthSliderChanged" />
+    </div>
+
+    <button type="button" class="cd-sm-btn cd-sm-accent" @onclick="OnSuggestApexKerbs">
+        ✨ Auto-Suggest Apex Kerbs
+    </button>
+
+    @if (Strips.Count > 0)
+    {
+        <div class="cd-mini-list">
+            @foreach (var strip in Strips)
+            {
+                <div class="cd-mini-row">
+                    <span>@strip.Material · @strip.ActiveSide · @($"{strip.WidthMeters:0.0}m")</span>
+                    <div class="cd-mini-row-actions">
+                        <button type="button" class="cd-icon-btn" title="Lock/Unlock against auto-suggest" @onclick="@(() => OnToggleLock.InvokeAsync(strip.Id))">
+                            @(strip.LockedByUser ? "🔒" : "🔓")
+                        </button>
+                        <button type="button" class="cd-icon-btn cd-icon-del" title="Delete strip" @onclick="@(() => OnDeleteStrip.InvokeAsync(strip.Id))">×</button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public SurfaceMaterial ActiveMaterial { get; set; } = SurfaceMaterial.Kerb;
+    [Parameter] public double PaintWidthMeters { get; set; } = 1.1;
+    [Parameter] public IReadOnlyList<CompiledSurfaceStrip> Strips { get; set; } = [];
+
+    [Parameter] public EventCallback<SurfaceMaterial> OnMaterialChanged { get; set; }
+    [Parameter] public EventCallback<double> OnWidthChanged { get; set; }
+    [Parameter] public EventCallback OnSuggestApexKerbs { get; set; }
+    [Parameter] public EventCallback<Guid> OnToggleLock { get; set; }
+    [Parameter] public EventCallback<Guid> OnDeleteStrip { get; set; }
+
+    private Task OnWidthSliderChanged(ChangeEventArgs e)
+    {
+        if (double.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var val))
+            return OnWidthChanged.InvokeAsync(val);
+        return Task.CompletedTask;
+    }
+}

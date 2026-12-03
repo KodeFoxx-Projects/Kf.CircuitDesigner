@@ -1,0 +1,61 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <!-- Windows-first MAUI Blazor Hybrid host -->
+    <TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Kf.CircuitDesigner.Presentation.Desktop</RootNamespace>
+    <AssemblyName>Kf.CircuitDesigner.Presentation.Desktop</AssemblyName>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <EnableDefaultCssItems>false</EnableDefaultCssItems>
+    <MauiXamlInflator>SourceGen</MauiXamlInflator>
+    <ApplicationTitle>Kf.CircuitDesigner</ApplicationTitle>
+    <ApplicationId>com.kf.circuitdesigner</ApplicationId>
+    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <WindowsPackageType>None</WindowsPackageType>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+
+    <EnableDefaultAndroidItems>false</EnableDefaultAndroidItems>
+    <EnableDefaultiOSItems>false</EnableDefaultiOSItems>
+    <EnableDefaultMacCatalystItems>false</EnableDefaultMacCatalystItems>
+    <EnableDefaultTizenItems>false</EnableDefaultTizenItems>
+    <AndroidSupported>false</AndroidSupported>
+    <iOSSupported>false</iOSSupported>
+    <MacCatalystSupported>false</MacCatalystSupported>
+    <TizenSupported>false</TizenSupported>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
+    <PackageReference Include="MudBlazor" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kf.CircuitDesigner.Presentation.UI\Kf.CircuitDesigner.Presentation.UI.csproj" />
+    <ProjectReference Include="..\..\core\Kf.CircuitDesigner.Core.Application\Kf.CircuitDesigner.Core.Application.csproj" />
+    <ProjectReference Include="..\..\core\Kf.CircuitDesigner.Core.Domain\Kf.CircuitDesigner.Core.Domain.csproj" />
+    <ProjectReference Include="..\..\services\Kf.CircuitDesigner.Services.Geometry\Kf.CircuitDesigner.Services.Geometry.csproj" />
+    <ProjectReference Include="..\..\services\Kf.CircuitDesigner.Services.Simulation\Kf.CircuitDesigner.Services.Simulation.csproj" />
+    <ProjectReference Include="..\..\services\Kf.CircuitDesigner.Services.Analysis\Kf.CircuitDesigner.Services.Analysis.csproj" />
+    <ProjectReference Include="..\..\persistence\Kf.CircuitDesigner.Persistence.SQLite\Kf.CircuitDesigner.Persistence.SQLite.csproj" />
+  </ItemGroup>
+
+  <Target Name="CopyCircuitDesignerAssets" BeforeTargets="BeforeBuild">
+    <PropertyGroup>
+      <_RepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..\..'))</_RepoRoot>
+      <_WwwrootAssets>$(MSBuildProjectDirectory)\wwwroot\assets</_WwwrootAssets>
+    </PropertyGroup>
+    <ItemGroup>
+      <_PackAssets Include="$(_RepoRoot)\assets\packs\**\*.png;$(_RepoRoot)\assets\packs\**\*.json" />
+    </ItemGroup>
+    <MakeDir Directories="$(_WwwrootAssets)" />
+    <Copy SourceFiles="$(_RepoRoot)\assets\catalog.json" DestinationFiles="$(_WwwrootAssets)\catalog.json" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_PackAssets)" DestinationFiles="@(_PackAssets->'$(_WwwrootAssets)\packs\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

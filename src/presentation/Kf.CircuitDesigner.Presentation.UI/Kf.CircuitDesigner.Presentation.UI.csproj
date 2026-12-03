@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <RootNamespace>Kf.CircuitDesigner.Presentation.UI</RootNamespace>
+    <AssemblyName>Kf.CircuitDesigner.Presentation.UI</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+    <PackageReference Include="MudBlazor" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\core\Kf.CircuitDesigner.Core.Shared\Kf.CircuitDesigner.Core.Shared.csproj" />
+    <ProjectReference Include="..\..\core\Kf.CircuitDesigner.Core.Domain\Kf.CircuitDesigner.Core.Domain.csproj" />
+    <ProjectReference Include="..\..\core\Kf.CircuitDesigner.Core.Application\Kf.CircuitDesigner.Core.Application.csproj" />
+  </ItemGroup>
+</Project>
